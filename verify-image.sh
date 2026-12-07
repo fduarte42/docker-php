@@ -164,7 +164,6 @@ MISSING=""
 TOOLS="composer phpcs"
 case "$PV" in
   5.6) ;;
-  8.6) TOOLS="$TOOLS psalm" ;;  # composer-require-checker has no release allowing 8.6 yet
   *)   TOOLS="$TOOLS psalm composer-require-checker" ;;
 esac
 for T in $TOOLS; do has_cmd "$T" || MISSING="$MISSING $T"; done

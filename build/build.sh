@@ -327,9 +327,6 @@ if [[ $PHP_VERSION =~ (5\.6) ]]; then
 elif [[ $PHP_VERSION =~ (7\.4) ]]; then
     composer global require maglnet/composer-require-checker:3.8.0
     composer global require vimeo/psalm
-elif [[ $PHP_VERSION =~ (8\.6) ]]; then
-    # composer-require-checker has no release allowing PHP 8.6 yet
-    composer global require vimeo/psalm
 else
     composer global require maglnet/composer-require-checker
     composer global require vimeo/psalm

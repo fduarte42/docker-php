@@ -62,7 +62,7 @@ The per-version gates live in `VERSION_TABLE` in `versions.sh`.
   - apc and propro on 5.6 and 7.4;
   - valkey_glide on 8.2–8.5.
 - Composer, plus the global tools `phpcs`, `psalm` and `composer-require-checker` (the last two are
-  missing on 5.6; `composer-require-checker` is also missing on 8.6, which no release supports yet).
+  missing on 5.6).
 - Node.js 24 and Yarn.
 - `pdftk`: a PHP shim on top of `qpdf` that implements pdftk's command line. There is no Java in the
   images.
