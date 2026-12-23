@@ -95,12 +95,13 @@ next to their `apt-get` on purpose, not in the table), and adding it to `WEEKLY`
   `/out/valkey_glide.so`, or an empty `/out` when `VALKEY_GLIDE=no` (required arg, no default, like `VARIANT`;
   `build-all.sh` passes it from the table).
 - `build/add-*.sh` — one per optional flavor: `add-debug.sh` (xdebug), `add-oci.sh` (Oracle Instant Client
-  + pecl oci8), `add-sourceguardian.sh` (ixed loader), `add-chartdirector.sh`.
+  + oci8), `add-sourceguardian.sh` (ixed loader), `add-chartdirector.sh`.
 - `build/config/` — `supervisord.conf`, `keyboard`.
 - `build/scripts/` — baked into the image: `docker-php-entrypoint`, `docker-php-init`, `cron-foreground`, `php-fpm-reload.sh`, `.bashrc`,
   `pdftk`.
 - `build/packages/`, `build/extension/`, `build/driver/oracle/` — **vendored third-party binaries committed to
-  git** (patched wkhtmltox debs, ChartDirector, SourceGuardian loaders, Oracle Instant Client zips). They are
+  git** (patched wkhtmltox debs, ChartDirector, SourceGuardian loaders, Oracle Instant Client zips, the oci8 source
+  tarballs for 5.6/7.4). They are
   never `COPY`ed: a `COPY` + later `rm` still ships the files (all four Oracle zips, both arches, were
   ~139MB of every `-oci*` tag). Each Dockerfile bind-mounts its asset dir read-only for the one `RUN` that
   needs it — `packages/` at `/tmp/packages` for `build.sh`, `driver/oracle/` or `extension/` at
@@ -179,9 +180,16 @@ Executable form: `verify-image.sh`. Keep the two in step.
   a brand-new PHP version will likely need that again until sury catches up. If so, install the build deps
   (`php<ver>-dev`, `build-essential`, …) and purge them in the same step, and never call `pecl install <name>` /
   `pecl download` directly: pecl.php.net 404s the PEAR release metadata (`allreleases2.xml`) and
-  intermittently 500s on downloads (run `39619156205`). Resolve the version from `rest/r/<pkg>/stable.txt`,
-  fetch the tarball with `curl --retry 5 --retry-all-errors`, and `pecl install` the local file — see the oci8
-  download in `add-oci.sh` (and the `pecl_install` helper removed from `build.sh` in git history).
+  intermittently 500s on downloads (run `39619156205`). Prefer PIE if the extension is on Packagist as a
+  `php-ext` package. Otherwise resolve the version from `rest/r/<pkg>/stable.txt`,
+  fetch the tarball with `curl --retry 5 --retry-all-errors`, and `pecl install` the local file — see
+  the `pecl_install` helper removed from `build.sh` in git history. Nothing downloads from pecl.php.net now.
+- oci8 comes from PIE (`oci8/oci8`, 3.4.1) on 8.2+. 5.6/7.4 build the PECL tarballs (`2.0.12`/`2.2.0`)
+  vendored in `build/driver/oracle/` (same versions as `ext/oci8` in php-src `php-5.6.40`/`php-7.4.33`):
+  the package requires PHP ≥ 8.2 and PIE itself ≥ 8.1. `add-oci.sh` has its own `PIE_VERSION`/`PIE_SHA256`
+  pin, separate from the valkey-glide one (PHP 8.6 needs PIE ≥ 1.6; bumping glide's pin invalidates its
+  builder cache). That `RUN` is an image layer, not a throwaway stage, so PIE's state and Composer's cache
+  are pointed at `/tmp/pie` and removed.
 - `valkey_glide` has no sury package either: a pinned, sha256-verified `pie.phar` builds it from the
   upstream source release. Because it compiles glide's Rust FFI core, that happens in its own
   `valkey-glide-builder` stage (`build/build-valkey-glide.sh`), gated by the table's `valkey-glide` column
@@ -242,11 +250,10 @@ Executable form: `verify-image.sh`. Keep the two in step.
   `TraceEnable Off`, directory listing off, `javascript-common` conf disabled. python3 is **not** removed: the NodeSource
   `nodejs` package depends on it (an old `apt-get purge python3` before the install was dead and is gone).
 - PHP 8.6 (added 2026-11-25) is not `default` and has no sourceguardian (no `ixed.8.6.lin` loader yet) and no
-  valkey-glide (no released glide supports it yet) in `VERSION_TABLE`. Its other delta, an `(8\.6)` branch:
-  oci8 `3.4.1`. Its xdebug is sury's `3.6.0~alpha1`. Re-check and drop these as upstream catches up.
+  valkey-glide (no released glide supports it yet) in `VERSION_TABLE`. Its xdebug is sury's `3.6.0~alpha1`. Re-check and drop these as upstream catches up.
 - PHP 5.6 builds only the non-slim chain (`5.6`, `-debug`, `-oci`, `-oci-debug`), like 7.4. Its deltas, all
   `(5\.6)` branches: no `decimal`/`http` packages, Composer pinned to the 2.2 LTS channel, no psalm /
-  composer-require-checker, xdebug 2 `remote_*` settings in `add-debug.sh`, oci8 `2.0.12`.
+  composer-require-checker, xdebug 2 `remote_*` settings in `add-debug.sh`, oci8 `2.0.12` (vendored).
 - `pdftk` is **not** pdftk-java (that pulled ~195MB of JRE): `/usr/local/bin/pdftk` is a PHP shim
   (`build/scripts/pdftk`) that implements pdftk's CLI grammar on top of the `qpdf` package — cat, shuffle,
   burst, rotate, stamp/background (+multi), fill_form (FDF/XFDF, via `qpdf --update-from-json` +
