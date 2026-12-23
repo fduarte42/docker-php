@@ -60,7 +60,7 @@ The per-version gates live in `VERSION_TABLE` in `versions.sh`.
   xml, xsl and zip. Version-specific additions:
   - decimal and http, from 7.4 on;
   - apc and propro on 5.6 and 7.4;
-  - valkey_glide on 8.2–8.5.
+  - valkey_glide on 8.2–8.6.
 - Composer, plus the global tools `phpcs`, `psalm` and `composer-require-checker` (the last two are
   missing on 5.6).
 - Node.js 24 and Yarn.

@@ -52,7 +52,7 @@ if [[ $PHP_VERSION =~ (5\.6|7\.4) ]]; then
   rm -rf /tmp/oci8-${OCI_VERSION}
 else
   OCI_VERSION=3.4.1
-  # bump these together. Pinned separately from build-valkey-glide.sh; 8.6 needs PIE >= 1.6
+  # bump these together, and with the same pin in build-valkey-glide.sh (8.6 needs PIE >= 1.6)
   PIE_VERSION=1.6.4
   PIE_SHA256=16e87b4e3870dc3045690afaf0b6833dab4af23b418cebd121aedb96ffe1946d
   # keep pie's state and composer's cache out of the image

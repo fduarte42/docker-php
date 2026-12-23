@@ -24,11 +24,11 @@ case "$VALKEY_GLIDE" in
 esac
 
 # bump these together
-VALKEY_GLIDE_VERSION=1.1.2
+VALKEY_GLIDE_VERSION=1.3.0
 # the rustup pin must satisfy glide's locked aws sdk crates (>=1.91.1 as of extension 1.1.2)
 VALKEY_GLIDE_RUST_VERSION=1.98.0
-PIE_VERSION=1.4.10
-PIE_SHA256=b88792235c8e80be568436d4cb043b49fd1869c89b64e83d23e2882ae19d70a8
+PIE_VERSION=1.6.4
+PIE_SHA256=16e87b4e3870dc3045690afaf0b6833dab4af23b418cebd121aedb96ffe1946d
 CBINDGEN_VERSION=0.29.4
 
 # php APT repo - must be the same source as build.sh so the .so matches the final image's

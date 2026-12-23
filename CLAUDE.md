@@ -186,14 +186,13 @@ Executable form: `verify-image.sh`. Keep the two in step.
   the `pecl_install` helper removed from `build.sh` in git history. Nothing downloads from pecl.php.net now.
 - oci8 comes from PIE (`oci8/oci8`, 3.4.1) on 8.2+. 5.6/7.4 build the PECL tarballs (`2.0.12`/`2.2.0`)
   vendored in `build/driver/oracle/` (same versions as `ext/oci8` in php-src `php-5.6.40`/`php-7.4.33`):
-  the package requires PHP ≥ 8.2 and PIE itself ≥ 8.1. `add-oci.sh` has its own `PIE_VERSION`/`PIE_SHA256`
-  pin, separate from the valkey-glide one (PHP 8.6 needs PIE ≥ 1.6; bumping glide's pin invalidates its
-  builder cache). That `RUN` is an image layer, not a throwaway stage, so PIE's state and Composer's cache
+  the package requires PHP ≥ 8.2 and PIE itself ≥ 8.1. `PIE_VERSION`/`PIE_SHA256` are pinned in both
+  `add-oci.sh` and `build-valkey-glide.sh`; keep them equal (PHP 8.6 needs PIE ≥ 1.6). That `RUN` is an image layer, not a throwaway stage, so PIE's state and Composer's cache
   are pointed at `/tmp/pie` and removed.
 - `valkey_glide` has no sury package either: a pinned, sha256-verified `pie.phar` builds it from the
   upstream source release. Because it compiles glide's Rust FFI core, that happens in its own
   `valkey-glide-builder` stage (`build/build-valkey-glide.sh`), gated by the table's `valkey-glide` column
-  (8.2–8.5; glide needs PHP ≥ 8.2), which sets up the sury
+  (8.2–8.6; glide supports PHP ≥ 8.2, and 8.6 from 1.3.0 on), which sets up the sury
   repo, installs `php${PHP_VERSION}-cli`/`-dev` + a rustup toolchain (`VALKEY_GLIDE_RUST_VERSION`) +
   `cmake`, `libffi-dev`, `libssl-dev`, `libprotobuf-c-dev`, `python3` (needed by `config.m4`) and **both**
   protobuf compilers — `protoc` for glide-core's build script and `protoc-c` for the extension's C
@@ -249,8 +248,9 @@ Executable form: `verify-image.sh`. Keep the two in step.
   `3e790ef`), `display_errors=off` + `log_errors=on`, `ServerTokens Prod` / `ServerSignature Off` /
   `TraceEnable Off`, directory listing off, `javascript-common` conf disabled. python3 is **not** removed: the NodeSource
   `nodejs` package depends on it (an old `apt-get purge python3` before the install was dead and is gone).
-- PHP 8.6 (added 2026-11-25) is not `default` and has no sourceguardian (no `ixed.8.6.lin` loader yet) and no
-  valkey-glide (no released glide supports it yet) in `VERSION_TABLE`. Its xdebug is sury's `3.6.0~alpha1`. Re-check and drop these as upstream catches up.
+- PHP 8.6 (added 2026-11-25) is not `default` and has no sourceguardian (no `ixed.8.6.lin` loader yet,
+  checked 2026-12-23) in `VERSION_TABLE`. Its xdebug is sury's `3.6.0~alpha1`. Re-check and drop these as
+  upstream catches up.
 - PHP 5.6 builds only the non-slim chain (`5.6`, `-debug`, `-oci`, `-oci-debug`), like 7.4. Its deltas, all
   `(5\.6)` branches: no `decimal`/`http` packages, Composer pinned to the 2.2 LTS channel, no psalm /
   composer-require-checker, xdebug 2 `remote_*` settings in `add-debug.sh`, oci8 `2.0.12` (vendored).
