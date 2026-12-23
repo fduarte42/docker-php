@@ -31,46 +31,26 @@ ldconfig
 # make only ever came in as a recommend; gcc arrives through libtool, a dependency of php-dev
 apt install -y --no-install-recommends php${PHP_VERSION}-dev make
 
-OCI_CONFIGURE=--with-oci8=shared,instantclient,/opt/oracle/instantclient
-
-# install oci8
-if [[ $PHP_VERSION =~ (5\.6|7\.4) ]]; then
-  # the PIE package needs PHP >= 8.2 and PIE itself >= 8.1, so these stay on the last PECL releases.
-  # vendored next to the instant client zips, so the build does not depend on pecl.php.net
-  if [[ $PHP_VERSION =~ (5\.6) ]]; then
-    OCI_VERSION=2.0.12
-  else
-    OCI_VERSION=2.2.0
-  fi
-  cd /tmp
-  tar xvzf /tmp/vendor/oci8-${OCI_VERSION}.tgz
-  cd oci8-${OCI_VERSION}
-  phpize
-  ./configure ${OCI_CONFIGURE}
-  make install
-  cd
-  rm -rf /tmp/oci8-${OCI_VERSION}
-else
-  OCI_VERSION=3.4.1
-  # bump these together, and with the same pin in build-valkey-glide.sh (8.6 needs PIE >= 1.6)
-  PIE_VERSION=1.6.4
-  PIE_SHA256=16e87b4e3870dc3045690afaf0b6833dab4af23b418cebd121aedb96ffe1946d
-  # keep pie's state and composer's cache out of the image
-  export PIE_WORKING_DIRECTORY=/tmp/pie COMPOSER_CACHE_DIR=/tmp/pie/cache
-  mkdir -p /tmp/pie
-  curl -fsSL --retry 5 --retry-all-errors -o /tmp/pie/pie.phar \
-    "https://github.com/php/pie/releases/download/${PIE_VERSION}/pie.phar"
-  echo "${PIE_SHA256}  /tmp/pie/pie.phar" | sha256sum -c -
-  # enabled below through mods-available/phpenmod, like every other extension
-  php${PHP_VERSION} /tmp/pie/pie.phar install "oci8/oci8:${OCI_VERSION}" \
-    --with-php-config=/usr/bin/php-config${PHP_VERSION} \
-    --skip-enable-extension \
-    --no-build-tools-check \
-    --no-system-dependencies-check \
-    --no-interaction \
-    ${OCI_CONFIGURE}
-  rm -rf /tmp/pie
-fi
+# install oci8 (the PIE package needs PHP >= 8.2)
+OCI_VERSION=3.4.1
+# bump these together, and with the same pin in build-valkey-glide.sh (8.6 needs PIE >= 1.6)
+PIE_VERSION=1.6.4
+PIE_SHA256=16e87b4e3870dc3045690afaf0b6833dab4af23b418cebd121aedb96ffe1946d
+# keep pie's state and composer's cache out of the image
+export PIE_WORKING_DIRECTORY=/tmp/pie COMPOSER_CACHE_DIR=/tmp/pie/cache
+mkdir -p /tmp/pie
+curl -fsSL --retry 5 --retry-all-errors -o /tmp/pie/pie.phar \
+  "https://github.com/php/pie/releases/download/${PIE_VERSION}/pie.phar"
+echo "${PIE_SHA256}  /tmp/pie/pie.phar" | sha256sum -c -
+# enabled below through mods-available/phpenmod, like every other extension
+php${PHP_VERSION} /tmp/pie/pie.phar install "oci8/oci8:${OCI_VERSION}" \
+  --with-php-config=/usr/bin/php-config${PHP_VERSION} \
+  --skip-enable-extension \
+  --no-build-tools-check \
+  --no-system-dependencies-check \
+  --no-interaction \
+  --with-oci8=shared,instantclient,/opt/oracle/instantclient
+rm -rf /tmp/pie
 
 echo "extension=oci8.so" > /etc/php/${PHP_VERSION}/mods-available/oci8.ini
 phpenmod oci8

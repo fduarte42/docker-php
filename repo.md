@@ -25,14 +25,14 @@ Each PHP version comes in one or two **variants**:
 **Flavors** are layered on top of a variant and can stack:
 
 - `-debug`: xdebug, with `display_errors` on.
-- `-oci`: Oracle Instant Client + oci8.
+- `-oci`: Oracle Instant Client + oci8 (8.2 and later).
 - `-sourceguardian`: the SourceGuardian loader.
 - `-chartdirector`: ChartDirector.
 
 | PHP | Variants | Flavors | Rebuilt |
 |---|---|---|---|
-| 5.6 | full | debug, oci | monthly |
-| 7.4 | full | debug, oci, chartdirector | monthly |
+| 5.6 | full | debug | monthly |
+| 7.4 | full | debug, chartdirector | monthly |
 | 8.2 | full, slim | debug, oci, sourceguardian, chartdirector (full only) | monthly |
 | 8.3 | full, slim | debug, oci, sourceguardian | weekly |
 | 8.4 | full, slim | debug, oci, sourceguardian | weekly |

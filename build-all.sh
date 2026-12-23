@@ -199,16 +199,20 @@ for V in $VERSIONS; do
       build "$V-slim"                     Dockerfile $(variant_args slim)
       build "$V-slim-debug"               Dockerfile-debug --build-arg FLAVOR="-slim"
 
-      # slim oracle version
-      build "$V-slim-oci"                 Dockerfile-oci --build-arg FLAVOR="-slim"
-      build "$V-slim-oci-debug"           Dockerfile-oci --build-arg FLAVOR="-slim-debug"
+      if has "$V" oci; then
+        # slim oracle version
+        build "$V-slim-oci"                Dockerfile-oci --build-arg FLAVOR="-slim"
+        build "$V-slim-oci-debug"          Dockerfile-oci --build-arg FLAVOR="-slim-debug"
+      fi
 
       if has "$V" sourceguardian; then
         # sourceguardian
         build "$V-slim-sourceguardian"     Dockerfile-sourceguardian --build-arg FLAVOR="-slim"
 
-        # sourceguardian with oracle
-        build "$V-slim-oci-sourceguardian" Dockerfile-sourceguardian --build-arg FLAVOR="-slim-oci"
+        if has "$V" oci; then
+          # sourceguardian with oracle
+          build "$V-slim-oci-sourceguardian" Dockerfile-sourceguardian --build-arg FLAVOR="-slim-oci"
+        fi
       fi
     fi
 
@@ -217,16 +221,20 @@ for V in $VERSIONS; do
       build "$V"                            Dockerfile $(variant_args full)
       build "$V-debug"                      Dockerfile-debug
 
-      # oracle
-      build "$V-oci"                        Dockerfile-oci
-      build "$V-oci-debug"                  Dockerfile-oci --build-arg FLAVOR="-debug"
+      if has "$V" oci; then
+          # oracle
+          build "$V-oci"                     Dockerfile-oci
+          build "$V-oci-debug"               Dockerfile-oci --build-arg FLAVOR="-debug"
+      fi
 
       if has "$V" sourceguardian; then
           # sourceguardian
           build "$V-sourceguardian"          Dockerfile-sourceguardian
 
-          # sourceguardian with oracle
-          build "$V-oci-sourceguardian"      Dockerfile-sourceguardian --build-arg FLAVOR="-oci"
+          if has "$V" oci; then
+              # sourceguardian with oracle
+              build "$V-oci-sourceguardian"  Dockerfile-sourceguardian --build-arg FLAVOR="-oci"
+          fi
       fi
 
       if has "$V" chartdirector; then

@@ -61,12 +61,12 @@ keep building base → debug → oci → sourceguardian in that sequence:
 |---|---|---|
 | `Dockerfile` (`--target full`/`slim`) | `debian:trixie-slim` | `X.Y`, `X.Y-slim` |
 | `Dockerfile-debug` | `X.Y` / `X.Y-slim` | `X.Y-debug`, `X.Y-slim-debug` |
-| `Dockerfile-oci` | `X.Y`, `X.Y-debug`, `X.Y-slim`, `X.Y-slim-debug` | `X.Y-oci`, `X.Y-oci-debug`, `X.Y-slim-oci`, `X.Y-slim-oci-debug` |
+| `Dockerfile-oci` | `X.Y`, `X.Y-debug`, `X.Y-slim`, `X.Y-slim-debug` | `X.Y-oci`, `X.Y-oci-debug`, `X.Y-slim-oci`, `X.Y-slim-oci-debug` (8.2+ only) |
 | `Dockerfile-sourceguardian` | `X.Y`, `X.Y-oci`, `X.Y-slim`, `X.Y-slim-oci` | `…-sourceguardian` variants (8.2+ only) |
 | `Dockerfile-chartdirector` | `X.Y`, `X.Y-debug` | `X.Y-chartdirector`, `X.Y-chartdirector-debug` (7.4 and 8.2 only, non-slim; the vendored tarballs ship `phpchartdir<ver>.dll` up to 8.3 — nothing for 8.4/8.5) |
 
 Which images a version gets is decided in one place: `VERSION_TABLE` in `versions.sh` (columns
-`default`, `slim`, `sourceguardian`, `chartdirector`, `valkey-glide`), queried with `has <version> <feature>`.
+`default`, `slim`, `oci`, `sourceguardian`, `chartdirector`, `valkey-glide`), queried with `has <version> <feature>`.
 The build loop, the valkey-glide builder stage (`--build-arg VALKEY_GLIDE=yes|no`) and the CI matrix (`-M`)
 and `verify-image.sh` all read it (both `source` the file). **Adding a new PHP version means** a table row, its package branches in `build.sh` (those stay
 next to their `apt-get` on purpose, not in the table), and adding it to `WEEKLY` or `MONTHLY` in the workflow's
@@ -100,8 +100,7 @@ next to their `apt-get` on purpose, not in the table), and adding it to `WEEKLY`
 - `build/scripts/` — baked into the image: `docker-php-entrypoint`, `docker-php-init`, `cron-foreground`, `php-fpm-reload.sh`, `.bashrc`,
   `pdftk`.
 - `build/packages/`, `build/extension/`, `build/driver/oracle/` — **vendored third-party binaries committed to
-  git** (patched wkhtmltox debs, ChartDirector, SourceGuardian loaders, Oracle Instant Client zips, the oci8 source
-  tarballs for 5.6/7.4). They are
+  git** (patched wkhtmltox debs, ChartDirector, SourceGuardian loaders, Oracle Instant Client zips). They are
   never `COPY`ed: a `COPY` + later `rm` still ships the files (all four Oracle zips, both arches, were
   ~139MB of every `-oci*` tag). Each Dockerfile bind-mounts its asset dir read-only for the one `RUN` that
   needs it — `packages/` at `/tmp/packages` for `build.sh`, `driver/oracle/` or `extension/` at
@@ -184,9 +183,8 @@ Executable form: `verify-image.sh`. Keep the two in step.
   `php-ext` package. Otherwise resolve the version from `rest/r/<pkg>/stable.txt`,
   fetch the tarball with `curl --retry 5 --retry-all-errors`, and `pecl install` the local file — see
   the `pecl_install` helper removed from `build.sh` in git history. Nothing downloads from pecl.php.net now.
-- oci8 comes from PIE (`oci8/oci8`, 3.4.1) on 8.2+. 5.6/7.4 build the PECL tarballs (`2.0.12`/`2.2.0`)
-  vendored in `build/driver/oracle/` (same versions as `ext/oci8` in php-src `php-5.6.40`/`php-7.4.33`):
-  the package requires PHP ≥ 8.2 and PIE itself ≥ 8.1. `PIE_VERSION`/`PIE_SHA256` are pinned in both
+- oci8 comes from PIE (`oci8/oci8`, 3.4.1), which requires PHP ≥ 8.2. The Oracle flavors of 5.6/7.4 were unused
+  and dropped (2026-12-23), so those versions have no `oci` in the table. `PIE_VERSION`/`PIE_SHA256` are pinned in both
   `add-oci.sh` and `build-valkey-glide.sh`; keep them equal (PHP 8.6 needs PIE ≥ 1.6). That `RUN` is an image layer, not a throwaway stage, so PIE's state and Composer's cache
   are pointed at `/tmp/pie` and removed.
 - `valkey_glide` has no sury package either: a pinned, sha256-verified `pie.phar` builds it from the
@@ -231,7 +229,7 @@ Executable form: `verify-image.sh`. Keep the two in step.
   (per call, not an `apt.conf.d` entry, so images built FROM ours keep apt's defaults). The recommends of
   `ffmpeg`/`imagemagick` alone were mesa/vulkan/LLVM, GTK, VA drivers and speech data (~300MB). A package that
   is actually needed is installed by name: `logrotate`, `make` in `add-oci.sh` (the oci8
-  `phpize`/`make install` build; removed again with php-dev), and for ImageMagick's full format set
+  build through PIE; removed again with php-dev), and for ImageMagick's full format set
   `libmagickcore-7.q16-10-extra` (SVG/SVGZ/MSVG, PANGO, DJVU, EXR, WMF/WMZ) plus
   `libheif-plugin-aomenc`/`-x265` (AVIF/HEIC/HEIF writing) — `verify-image.sh` checks those formats — and
   `fonts-urw-base35` (an ImageMagick recommend: the clones fontconfig maps
@@ -251,9 +249,9 @@ Executable form: `verify-image.sh`. Keep the two in step.
 - PHP 8.6 (added 2026-11-25) is not `default` and has no sourceguardian (no `ixed.8.6.lin` loader yet,
   checked 2026-12-23) in `VERSION_TABLE`. Its xdebug is sury's `3.6.0~alpha1`. Re-check and drop these as
   upstream catches up.
-- PHP 5.6 builds only the non-slim chain (`5.6`, `-debug`, `-oci`, `-oci-debug`), like 7.4. Its deltas, all
+- PHP 5.6 builds only the non-slim chain (`5.6`, `-debug`), like 7.4. Its deltas, all
   `(5\.6)` branches: no `decimal`/`http` packages, Composer pinned to the 2.2 LTS channel, no psalm /
-  composer-require-checker, xdebug 2 `remote_*` settings in `add-debug.sh`, oci8 `2.0.12` (vendored).
+  composer-require-checker, xdebug 2 `remote_*` settings in `add-debug.sh`.
 - `pdftk` is **not** pdftk-java (that pulled ~195MB of JRE): `/usr/local/bin/pdftk` is a PHP shim
   (`build/scripts/pdftk`) that implements pdftk's CLI grammar on top of the `qpdf` package — cat, shuffle,
   burst, rotate, stamp/background (+multi), fill_form (FDF/XFDF, via `qpdf --update-from-json` +

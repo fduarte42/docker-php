@@ -2,18 +2,19 @@
 # What each PHP version gets - the only place these per-version gates live. build-all.sh (build loop,
 # valkey-glide builder stage via --build-arg VALKEY_GLIDE, CI matrix via -M) and verify-image.sh all ask has().
 # default: built when no versions are given. slim: has the slim variant (and its flavors).
+# oci: has the Oracle flavors.
 # Package differences between versions are not in here - they stay next to their apt-get in build.sh.
-#         default  slim  sourceguardian  chartdirector  valkey-glide
+#         default  slim  oci  sourceguardian  chartdirector  valkey-glide
 VERSION_TABLE="
-5.6       -        -     -               -              -
-7.4       -        -     -               yes            -
-8.2       yes      yes   yes             yes            yes
-8.3       yes      yes   yes             -              yes
-8.4       yes      yes   yes             -              yes
-8.5       yes      yes   yes             -              yes
-8.6       -        yes   -               -              yes
+5.6       -        -     -    -               -              -
+7.4       -        -     -    -               yes            -
+8.2       yes      yes   yes  yes             yes            yes
+8.3       yes      yes   yes  yes             -              yes
+8.4       yes      yes   yes  yes             -              yes
+8.5       yes      yes   yes  yes             -              yes
+8.6       -        yes   yes  -               -              yes
 "
-FEATURES="default slim sourceguardian chartdirector valkey-glide"
+FEATURES="default slim oci sourceguardian chartdirector valkey-glide"
 
 # has <version> <feature> - succeeds if VERSION_TABLE marks <feature> for <version>
 function has() {
