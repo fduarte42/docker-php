@@ -37,7 +37,8 @@ To generate PDFs from HTML, we suggest a slim image with
 - `-debug`: xdebug, with `display_errors` on.
 - `-oci`: Oracle Instant Client + oci8 (8.2 and later).
 - `-sourceguardian`: the SourceGuardian loader.
-- `-chartdirector`: ChartDirector.
+- `-chartdirector`: ChartDirector. For new projects we suggest ECharts, in the browser or rendered by Gotenberg
+  ([documentation](https://fduarte42.github.io/docker-php/docs.html#charts)).
 
 | PHP | Variants | Flavors | Rebuilt |
 |---|---|---|---|

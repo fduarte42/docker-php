@@ -39,6 +39,7 @@
       <li><a href="#mail">Sending mail</a></li>
       <li><a href="#keys">SSH and GPG keys</a></li>
       <li><a href="#pdf">PDF, images and video</a></li>
+      <li><a href="#charts">Charts</a></li>
       <li><a href="#tools">Command-line tools</a></li>
       <li><a href="#xdebug">Xdebug</a></li>
       <li><a href="#oracle">Oracle</a></li>
@@ -261,6 +262,55 @@ $pdf = Gotenberg::send($request)-&gt;getBody()-&gt;getContents();</code></pre>
 <p>Every image has DejaVu and free equivalents of Helvetica, Times, Courier, Palatino and Symbol. Full Legacy adds Arial, Times New Roman, Verdana and the other Microsoft core fonts. Chinese, Japanese, Korean and emoji fonts are not included.</p>
   </section>
 
+  <section id="charts">
+<h2>Charts</h2>
+<p>For charts, we suggest <a href="https://echarts.apache.org">Apache ECharts</a>, a free JavaScript library. It needs no PHP extension and works with every image. Install it in your project with the included npm:</p>
+<pre><code>npm install echarts</code></pre>
+<h3>On a web page</h3>
+<p>ECharts draws the chart in the visitor's browser, so nothing else is needed. PHP only supplies the data. Copy <code>node_modules/echarts/dist/echarts.min.js</code> to your document root and load it:</p>
+<pre><code>&lt;?php
+$options = [
+    'animation' =&gt; false,
+    'legend' =&gt; new stdClass(),
+    'xAxis' =&gt; ['data' =&gt; ['Q1', 'Q2', 'Q3', 'Q4']],
+    'yAxis' =&gt; new stdClass(),
+    'series' =&gt; [
+        ['name' =&gt; 'Revenue', 'type' =&gt; 'bar', 'data' =&gt; [12, 19, 9, 22]],
+        ['name' =&gt; 'Target', 'type' =&gt; 'line', 'data' =&gt; [14, 15, 16, 17]],
+    ],
+];
+?&gt;
+&lt;!DOCTYPE html&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;style&gt;body { margin: 0 }&lt;/style&gt;
+&lt;div id="chart" style="width: 600px; height: 300px"&gt;&lt;/div&gt;
+&lt;script src="echarts.min.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+echarts.init(document.getElementById('chart'))
+    .setOption(&lt;?= json_encode($options, JSON_HEX_TAG) ?&gt;);
+&lt;/script&gt;</code></pre>
+<h3>As an image or in a PDF</h3>
+<p>For emails, files and PDFs, let <a href="#gotenberg">Gotenberg</a> render the same page. This example turns the page above, saved as <code>chart.php</code>, into a PNG:</p>
+<pre><code>use Gotenberg\Gotenberg;
+use Gotenberg\Stream;
+
+ob_start();
+require 'chart.php';
+$html = ob_get_clean();
+
+$request = Gotenberg::chromium('http://gotenberg:3000')
+    -&gt;screenshot()
+    -&gt;width(600)
+    -&gt;height(300)
+    -&gt;clip()
+    -&gt;png()
+    -&gt;assets(Stream::path('node_modules/echarts/dist/echarts.min.js'))
+    -&gt;html(Stream::string('index.html', $html));
+
+$png = Gotenberg::send($request)-&gt;getBody()-&gt;getContents();</code></pre>
+<p>For a PDF, replace the lines from <code>screenshot()</code> to <code>png()</code> with <code>pdf()</code>. Keep <code>animation</code> off, otherwise the picture may be taken before the chart is complete.</p>
+  </section>
+
   <section id="tools">
 <h2>Command-line tools</h2>
 <div class="scroll"><table>
@@ -304,6 +354,7 @@ $pdf = Gotenberg::send($request)-&gt;getBody()-&gt;getContents();</code></pre>
 <p>Images with <code>-chartdirector</code> load the ChartDirector extension. Its PHP file is on the include path:</p>
 <pre><code>require_once 'phpchartdir.php';</code></pre>
 <p>ChartDirector is commercial software. Without a license, it marks the charts it draws.</p>
+<p>It is not available for PHP 8.3 and later. For new projects and as a replacement, we suggest <a href="#charts">ECharts</a>. Existing charts have to be rewritten for it.</p>
   </section>
 
   <section id="logs">
