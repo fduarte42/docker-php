@@ -406,5 +406,40 @@ COPY --chown=www-data:www-data . /var/www/html</code></pre>
 </div>
 
 <footer><div class="wrap"><p>Something missing or broken? <a href="https://github.com/fduarte42/docker-php/issues">Open an issue on GitHub</a>.</p></div></footer>
+<script>
+  // Marks the section being read in the menu
+  const toc = document.querySelector('.toc');
+  const links = [...toc.querySelectorAll('a')];
+  const sections = links.map(a => document.querySelector(a.hash));
+  let current, jump;
+
+  function mark() {
+    if (jump && Math.abs(scrollY - jump.y) > 4) jump = null;
+    // The reading line is near the top. It moves down over the last screen, as the last sections never get to the top.
+    const rest = document.documentElement.scrollHeight - innerHeight - scrollY;
+    const line = Math.max(120, innerHeight - rest);
+    const next = links[sections.indexOf(jump ? jump.section : sections.findLast(s => s.getBoundingClientRect().top <= line))];
+    if (next === current) return;
+    current?.removeAttribute('aria-current');
+    next?.setAttribute('aria-current', 'true');
+    current = next;
+    if (next) toc.scrollTo(next.offsetLeft - (toc.clientWidth - next.offsetWidth) / 2, next.offsetTop - (toc.clientHeight - next.offsetHeight) / 2);
+  }
+
+  // A section opened by a link stays marked until the reader scrolls
+  function land() {
+    const target = document.getElementById(location.hash.slice(1));
+    const top = target?.getBoundingClientRect().top;
+    jump = top > -5 && top < innerHeight ? { section: target.closest('section'), y: scrollY } : null;
+    mark();
+  }
+
+  addEventListener('scroll', mark, { passive: true });
+  addEventListener('resize', mark);
+  addEventListener('load', land);
+  addEventListener('hashchange', land);
+  document.addEventListener('click', e => e.target.closest('a[href^="#"]') && setTimeout(land));
+  mark();
+</script>
 </body>
 </html>
