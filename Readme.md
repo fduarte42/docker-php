@@ -9,7 +9,7 @@ selected versions. Images are rebuilt weekly or monthly, depending on the PHP ve
 **[Documentation](https://fduarte42.github.io/docker-php/docs.html)**
 
 ```bash
-docker run -d -p 8080:80 -v "$PWD":/var/www/html ghcr.io/fduarte42/docker-php:8.4-slim
+docker run -d -p 8080:80 -v "$PWD":/var/www/html ghcr.io/fduarte42/docker-php:8.5-slim
 ```
 
 The images are published to [GHCR](https://github.com/users/fduarte42/packages/container/package/docker-php) and

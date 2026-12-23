@@ -48,7 +48,7 @@ To generate PDFs from HTML, we suggest a slim image with
 | 8.3 | Full Legacy, slim | debug, oci, sourceguardian | weekly |
 | 8.4 | Full Legacy, slim | debug, oci, sourceguardian | weekly |
 | 8.5 | Full Legacy, slim | debug, oci, sourceguardian | weekly |
-| 8.6 | Full Legacy, slim | debug, oci | weekly |
+| 8.6 | Full Legacy, slim | debug (alpha version of xdebug), oci | weekly |
 
 Tags include, for example, `8.4`, `8.4-debug`, `8.4-oci-debug`, `8.4-slim-oci-sourceguardian` and
 `8.2-chartdirector-debug`. `./build-all.sh -L <version>` prints the exact list for a version.
@@ -82,7 +82,7 @@ The per-version gates live in `VERSION_TABLE` in `versions.sh`.
 ## Running it
 
 ```bash
-docker run -d -p 80:80 -v /path/to/app:/var/www/html ghcr.io/fduarte42/docker-php:8.4
+docker run -d -p 80:80 -v /path/to/app:/var/www/html ghcr.io/fduarte42/docker-php:8.5-slim
 ```
 
 - `WORKDIR /var/www/html`, `EXPOSE 80`.

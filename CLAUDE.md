@@ -262,8 +262,8 @@ Executable form: `verify-image.sh`. Keep the two in step.
   `TraceEnable Off`, directory listing off, `javascript-common` conf disabled. python3 is **not** removed: the NodeSource
   `nodejs` package depends on it (an old `apt-get purge python3` before the install was dead and is gone).
 - PHP 8.6 (added 2026-11-25) is not `default` and has no sourceguardian (no `ixed.8.6.lin` loader yet,
-  checked 2026-12-23) in `VERSION_TABLE`. Its xdebug is sury's `3.6.0~alpha1`. Re-check and drop these as
-  upstream catches up.
+  checked 2026-12-23) in `VERSION_TABLE`. Its xdebug is sury's `3.6.0~alpha1` (also stated in `repo.md`, `site/docs.html`
+  and `XDEBUG_ALPHA` in `site/index.html`). Re-check and drop these as upstream catches up.
 - PHP 5.6 has no optional flavors besides `-debug` (7.4 also has chartdirector). Its deltas, all
   `(5\.6)` branches: no `decimal`/`http` packages, Composer pinned to the 2.2 LTS channel, no psalm /
   composer-require-checker, xdebug 2 `remote_*` settings in `add-debug.sh`.

@@ -113,6 +113,9 @@
   // From 8.7 on there is no full variant: the plain tag is the slim image
   const slimOnly = version => version.localeCompare('8.7', 'en', { numeric: true }) >= 0;
 
+  // PHP versions whose Xdebug is still a pre-release
+  const XDEBUG_ALPHA = ['8.6'];
+
   // tags.txt is written by build-site.sh from build-all.sh -L
   let tags;
   try {
@@ -130,8 +133,8 @@
   const versions = [...new Set(tags.map(t => t.version))]
     .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
   const state = {
-    version: versions.includes('8.4') ? '8.4' : versions[0],
-    variant: 'full', flavors: [], registry: 'ghcr.io', format: 'run',
+    version: versions.includes('8.5') ? '8.5' : versions[0],
+    variant: 'slim', flavors: [], registry: 'ghcr.io', format: 'run',
   };
 
   const label = f => FLAVORS[f]?.[0] ?? f;
@@ -180,12 +183,16 @@
     const ref = `${state.registry}/fduarte42/docker-php:${tag.name}`;
     $('ref').textContent = ref;
     $('snippet').textContent = FORMATS[state.format][1](ref);
-    $('note').textContent = note;
+    // also next to the add-ons: on a phone the stack is further down
+    const alpha = tag.flavors.includes('debug') && XDEBUG_ALPHA.includes(state.version);
+    $('note').textContent = [note, alpha && `Xdebug for PHP ${state.version} is an alpha version. There is no stable release yet.`].filter(Boolean).join(' ');
 
     const layers = [
       [`PHP ${state.version}`, 'PHP-FPM and Apache on Debian trixie', '#1c4469'],
       VARIANTS[state.variant],
-      ...tag.flavors.map(f => FLAVORS[f] ?? [f, '', '#4b5f78']),
+      ...tag.flavors.map(f => f === 'debug' && XDEBUG_ALPHA.includes(state.version)
+        ? [FLAVORS.debug[0], 'Alpha version, no stable release for this PHP yet', ...FLAVORS.debug.slice(2)]
+        : FLAVORS[f] ?? [f, '', '#4b5f78']),
     ];
     $('stack').replaceChildren(...layers.map(([name, text, color, dark]) => {
       const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('small');
@@ -231,7 +238,7 @@
     const tr = document.createElement('tr'), mine = tags.filter(t => t.version === v), vs = variantsOf(v);
     const extras = flavors.filter(f => mine.some(t => t.flavors.includes(f))).map(f => {
       const only = vs.filter(x => built(v, x).some(t => t.flavors.includes(f)));
-      return label(f) + (only.length < vs.length ? ` (${VARIANTS[only[0]][0]} only)` : '');
+      return label(f) + (f === 'debug' && XDEBUG_ALPHA.includes(v) ? ' (alpha)' : '') + (only.length < vs.length ? ` (${VARIANTS[only[0]][0]} only)` : '');
     });
     for (const text of [v, vs.map(x => VARIANTS[x][0]).join(', '), extras.join(', '), MONTHLY.includes(v) ? 'monthly' : 'weekly']) {
       const cell = document.createElement(tr.children.length ? 'td' : 'th');

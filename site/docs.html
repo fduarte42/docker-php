@@ -54,11 +54,11 @@
   <section id="start">
 <h2>Quick start</h2>
 <p>Serve the current directory on <code>http://localhost:8080</code>:</p>
-<pre><code>docker run -d -p 8080:80 -v "$PWD":/var/www/html ghcr.io/fduarte42/docker-php:8.4-slim</code></pre>
+<pre><code>docker run -d -p 8080:80 -v "$PWD":/var/www/html ghcr.io/fduarte42/docker-php:8.5-slim</code></pre>
 <p>The same with Compose, for a project whose entry point is <code>public/index.php</code>:</p>
 <pre><code>services:
   web:
-    image: ghcr.io/fduarte42/docker-php:8.4-slim
+    image: ghcr.io/fduarte42/docker-php:8.5-slim
     ports:
       - "8080:80"
     environment:
@@ -82,7 +82,7 @@
 <tr><td><em>nothing</em></td><td>Full Legacy: everything in slim, plus Chromium, wkhtmltopdf, pngquant and the Microsoft core fonts</td></tr>
 <tr><td><code>-slim</code></td><td>The image without those</td></tr>
 <tr><td><code>-oci</code></td><td><a href="#oracle">Oracle Instant Client and oci8</a>, from PHP 8.2</td></tr>
-<tr><td><code>-debug</code></td><td><a href="#xdebug">Xdebug</a></td></tr>
+<tr><td><code>-debug</code></td><td><a href="#xdebug">Xdebug</a>, an alpha version on PHP 8.6</td></tr>
 <tr><td><code>-sourceguardian</code></td><td><a href="#sourceguardian">SourceGuardian loader</a>, PHP 8.2 to 8.5</td></tr>
 <tr><td><code>-chartdirector</code></td><td><a href="#chartdirector">ChartDirector</a>, PHP 7.4 and 8.2, Full Legacy only</td></tr>
 </tbody></table></div>
@@ -128,7 +128,7 @@ post_max_size = 64M</code></pre>
 </tbody></table></div>
 <h3>PHP-FPM workers</h3>
 <p>PHP-FPM handles at most 5 requests at a time by default. Raise that for anything busier by mounting a second pool file. Use your PHP version in the path.</p>
-<pre><code># mount at /etc/php/8.4/fpm/pool.d/zz-pool.conf
+<pre><code># mount at /etc/php/8.5/fpm/pool.d/zz-pool.conf
 [www]
 pm.max_children = 20</code></pre>
 <h3>Sessions</h3>
@@ -173,7 +173,7 @@ pm.max_children = 20</code></pre>
 <p>PHP runs as <code>www-data</code> with id 33, so files it writes to a mounted directory belong to id 33 on a Linux host. Give <code>www-data</code> your own ids instead:</p>
 <pre><code>docker run -d -p 8080:80 \
   -e WWW_DATA_UID=$(id -u) -e WWW_DATA_GID=$(id -g) \
-  -v "$PWD":/var/www/html ghcr.io/fduarte42/docker-php:8.4-slim</code></pre>
+  -v "$PWD":/var/www/html ghcr.io/fduarte42/docker-php:8.5-slim</code></pre>
 <p>The change happens at startup, before any service runs. It only touches files that are part of the image. Your mounted files keep their owner. It needs the container to start as root, which is the default, and ids must not be 0.</p>
   </section>
 
@@ -234,7 +234,7 @@ socat TCP-LISTEN:9999,bind=127.0.0.1,fork UNIX-CONNECT:"$SSH_AUTH_SOCK"
 <p>To generate PDFs from HTML, we suggest running <a href="https://gotenberg.dev">Gotenberg</a> next to a slim image. It is a separate container with its own Chromium that turns HTML or a URL into a PDF over HTTP. Your PHP image stays small, both can be updated independently, and it keeps working after Full Legacy ends.</p>
 <pre><code>services:
   web:
-    image: ghcr.io/fduarte42/docker-php:8.4-slim
+    image: ghcr.io/fduarte42/docker-php:8.5-slim
     # ...
   gotenberg:
     image: gotenberg/gotenberg:9-chromium</code></pre>
@@ -329,6 +329,7 @@ $png = Gotenberg::send($request)-&gt;getBody()-&gt;getContents();</code></pre>
   <section id="xdebug">
 <h2>Xdebug</h2>
 <p>Images with <code>-debug</code> contain Xdebug for step debugging and show PHP errors in the output. Don't use them in production.</p>
+<p><strong>PHP 8.6 comes with an alpha version of Xdebug (3.6.0alpha1)</strong>, because there is no stable release for it yet. It may crash or misbehave. For daily work, use PHP 8.5 or earlier. The images switch to the stable version once it is released and packaged.</p>
 <ol>
 <li>Tell the container where your IDE runs: <code>-e XDEBUG_REMOTE_HOST=host.docker.internal</code>. On Linux, also add <code>--add-host host.docker.internal:host-gateway</code>.</li>
 <li>Let your IDE listen on port <strong>9000</strong>. The Xdebug 3 default of 9003 is not used here.</li>
@@ -365,7 +366,7 @@ $png = Gotenberg::send($request)-&gt;getBody()-&gt;getContents();</code></pre>
 <tbody>
 <tr><td><code>/var/log/apache2/access.log</code></td><td>Requests</td><td>daily, 14 kept</td></tr>
 <tr><td><code>/var/log/apache2/error.log</code></td><td>Apache and PHP errors, <code>error_log()</code></td><td>daily, 14 kept</td></tr>
-<tr><td><code>/var/log/php8.4-fpm.log</code></td><td>PHP-FPM itself, named after your version</td><td>weekly, 12 kept</td></tr>
+<tr><td><code>/var/log/php8.5-fpm.log</code></td><td>PHP-FPM itself, named after your version</td><td>weekly, 12 kept</td></tr>
 <tr><td><code>/var/log/syslog</code></td><td>Cron and other system messages</td><td>weekly, 4 kept</td></tr>
 </tbody></table></div>
 <pre><code>docker compose exec web tail -f /var/log/apache2/error.log</code></pre>
@@ -386,13 +387,13 @@ $png = Gotenberg::send($request)-&gt;getBody()-&gt;getContents();</code></pre>
   <section id="extend">
 <h2>Building on top of it</h2>
 <p>Extensions come from the packages.sury.org repository, which is already set up. Name the package after the PHP version of your base image:</p>
-<pre><code>FROM ghcr.io/fduarte42/docker-php:8.4-slim
+<pre><code>FROM ghcr.io/fduarte42/docker-php:8.5-slim
 
 RUN apt-get update \
- &amp;&amp; apt-get install -y --no-install-recommends php8.4-gmp \
+ &amp;&amp; apt-get install -y --no-install-recommends php8.5-gmp \
  &amp;&amp; rm -rf /var/lib/apt/lists/*
 
-COPY docker/php.ini /etc/php/8.4/mods-available/zzz-custom.ini
+COPY docker/php.ini /etc/php/8.5/mods-available/zzz-custom.ini
 COPY --chown=www-data:www-data . /var/www/html</code></pre>
 <p>To run a process of your own next to Apache and PHP-FPM, append it to the supervisord configuration:</p>
 <pre><code>RUN printf '%s\n' '' '[program:worker]' \
