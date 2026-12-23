@@ -12,7 +12,7 @@ ARG PHP_VERSION
 ARG VALKEY_GLIDE
 ENV DEBIAN_FRONTEND=noninteractive
 COPY build-valkey-glide.sh /build-valkey-glide.sh
-RUN bash /build-valkey-glide.sh
+RUN --mount=type=secret,id=github_token bash /build-valkey-glide.sh
 
 FROM debian:trixie-slim AS slim
 ARG TARGETARCH

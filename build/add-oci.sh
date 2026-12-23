@@ -42,6 +42,11 @@ mkdir -p /tmp/pie
 curl -fsSL --retry 5 --retry-all-errors -o /tmp/pie/pie.phar \
   "https://github.com/php/pie/releases/download/${PIE_VERSION}/pie.phar"
 echo "${PIE_SHA256}  /tmp/pie/pie.phar" | sha256sum -c -
+# pie looks releases up through the GitHub API: 60 requests/h per IP without a token, and CI runners share IPs.
+# Optional build secret (build-all.sh passes $GITHUB_TOKEN); composer, and so pie, reads it from the environment.
+if [ -s /run/secrets/github_token ]; then
+  export COMPOSER_AUTH="{\"github-oauth\":{\"github.com\":\"$(cat /run/secrets/github_token)\"}}"
+fi
 # enabled below through mods-available/phpenmod, like every other extension
 php${PHP_VERSION} /tmp/pie/pie.phar install "oci8/oci8:${OCI_VERSION}" \
   --with-php-config=/usr/bin/php-config${PHP_VERSION} \

@@ -87,6 +87,12 @@ export CARGO_PROFILE_RELEASE_DEBUG=false
 # needs git installed above
 export CARGO_NET_GIT_FETCH_WITH_CLI=true
 
+# pie looks releases up through the GitHub API: 60 requests/h per IP without a token, and CI runners share IPs.
+# Optional build secret (build-all.sh passes $GITHUB_TOKEN); composer, and so pie, reads it from the environment.
+if [ -s /run/secrets/github_token ]; then
+  export COMPOSER_AUTH="{\"github-oauth\":{\"github.com\":\"$(cat /run/secrets/github_token)\"}}"
+fi
+
 # PIE installs only the extension; the package's helper PHP classes are deliberately not shipped
 # (consumers `composer require valkey-io/valkey-glide-php`)
 # -j: pie defaults to a single make job. Under qemu the serial `make install` of the ~49MB .so used

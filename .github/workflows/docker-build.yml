@@ -61,6 +61,8 @@ jobs:
     needs: prepare
     name: build ${{ matrix.php_version }} ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -109,6 +111,8 @@ jobs:
         env:
           PHPV: ${{ matrix.php_version }}
           ARCH: ${{ matrix.arch }}
+          # raises pie's GitHub API limit (60/h per shared runner IP without it, run 51427770835)
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           # -V runs verify-image.sh on every tag as it is pushed; a failure fails the job, so merge never
           # moves the public tag. Each runner is native to its arch, so both arches get verified.

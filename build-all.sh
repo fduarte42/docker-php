@@ -67,12 +67,17 @@ function build() {
     # no default in the Dockerfile on purpose - the table decides
     VALKEY_ARGS="--build-arg VALKEY_GLIDE=$(has "$V" valkey-glide && echo yes || echo no)"
   fi
+  # for pie's GitHub API calls; a secret, not a build arg - image layers and the builder cache are public
+  local SECRET_ARGS=""
+  if [ -n "$GITHUB_TOKEN" ]; then
+    SECRET_ARGS="--secret id=github_token,env=GITHUB_TOKEN"
+  fi
   if [ "$GITHUB_ACTIONS" = "true" ] && [ "$DOCKERFILE" = Dockerfile ]; then
     local CACHE_REF="ghcr.io/fduarte42/docker-php:cache-valkey-glide-${V}${TAG_SUFFIX}"
     # --pull must match the main build below, otherwise the two can resolve different
     # debian:trixie-slim digests and the builder stage misses the cache it just wrote
     docker buildx build --platform $PLATFORMS --target valkey-glide-builder --pull \
-      --build-arg PHP_VERSION="$V" $VALKEY_ARGS \
+      --build-arg PHP_VERSION="$V" $VALKEY_ARGS $SECRET_ARGS \
       --cache-from type=registry,ref=$CACHE_REF \
       --cache-to type=registry,ref=$CACHE_REF,mode=max \
       --output type=cacheonly \
@@ -80,7 +85,7 @@ function build() {
     CACHE_ARGS="--cache-from type=registry,ref=$CACHE_REF"
   fi
 
-  docker buildx build --platform $PLATFORMS $(build_args "$FRESH_STAGE") $CACHE_ARGS $VALKEY_ARGS \
+  docker buildx build --platform $PLATFORMS $(build_args "$FRESH_STAGE") $CACHE_ARGS $VALKEY_ARGS $SECRET_ARGS \
     --build-arg BASE_IMAGENAME=$BASE_IMAGENAME \
     --build-arg PHP_VERSION="$V" \
     --build-arg TAG_SUFFIX="$TAG_SUFFIX" \

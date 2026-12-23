@@ -198,6 +198,10 @@ Executable form: `verify-image.sh`. Keep the two in step.
   and dropped (2026-12-23), so those versions have no `oci` in the table. `PIE_VERSION`/`PIE_SHA256` are pinned in both
   `add-oci.sh` and `build-valkey-glide.sh`; keep them equal (PHP 8.6 needs PIE ≥ 1.6). That `RUN` is an image layer, not a throwaway stage, so PIE's state and Composer's cache
   are pointed at `/tmp/pie` and removed.
+- PIE looks releases up through the GitHub API, which allows 60 requests/h per IP without a token — shared CI runners
+  run out (run `51427770835`). `build-all.sh` therefore passes `$GITHUB_TOKEN`, if set, as the BuildKit secret
+  `github_token`, and both PIE scripts turn it into `COMPOSER_AUTH`. Never make it a build arg: layers and the
+  valkey-glide cache are public.
 - `valkey_glide` has no sury package either: a pinned, sha256-verified `pie.phar` builds it from the
   upstream source release. Because it compiles glide's Rust FFI core, that happens in its own
   `valkey-glide-builder` stage (`build/build-valkey-glide.sh`), gated by the table's `valkey-glide` column

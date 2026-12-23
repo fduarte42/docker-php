@@ -14,4 +14,5 @@ ENV DEBIAN_FRONTEND=noninteractive
 # both arches, in a layer behind even though add-oci.sh only unpacks the matching pair
 COPY add-oci.sh /add-oci.sh
 RUN --mount=type=bind,source=driver/oracle,target=/tmp/vendor \
+    --mount=type=secret,id=github_token \
     bash /add-oci.sh && rm /add-oci.sh
