@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>docker-php documentation</title>
+<meta name="description" content="How to configure and use the docker-php images: PHP settings, environment variables, cron, mail, SSH keys, PDF tools, Xdebug, Oracle and more.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%233a7ca5' d='M4.25 1.5h7.5v6h-7.5zM0 8.5h7.5v6H0zM8.5 8.5H16v6H8.5z'/%3E%3Cpath fill='%231c4469' d='M5.65 2.5h.6v4h-.6zM7.05 2.5h.6v4h-.6zM8.45 2.5h.6v4h-.6zM9.85 2.5h.6v4h-.6zM1.4 9.5h.6v4h-.6zM2.8 9.5h.6v4h-.6zM4.2 9.5h.6v4h-.6zM5.6 9.5h.6v4h-.6zM9.9 9.5h.6v4h-.6zM11.3 9.5h.6v4h-.6zM12.7 9.5h.6v4h-.6zM14.1 9.5h.6v4h-.6z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <div class="top">
+      <a href="./"><strong>fduarte42/docker-php</strong></a>
+      <nav aria-label="Links">
+        <a href="docs.html" aria-current="page">Documentation</a>
+        <a href="https://github.com/fduarte42/docker-php">GitHub</a>
+        <a href="https://github.com/fduarte42/docker-php/pkgs/container/docker-php">GHCR</a>
+        <a href="https://hub.docker.com/r/fduarte42/docker-php">Docker Hub</a>
+      </nav>
+    </div>
+    <h1>Documentation</h1>
+    <p class="lead">Everything the images can do and how to set it up. Not sure which one you need? <a href="./">Pick a tag</a> first.</p>
+  </div>
+</header>
+
+<div class="wrap docs">
+  <nav class="toc" aria-label="On this page">
+    <ul>
+      <li><a href="#start">Quick start</a></li>
+      <li><a href="#tags">Choosing a tag</a></li>
+      <li><a href="#web">Web server</a></li>
+      <li><a href="#php">PHP settings</a></li>
+      <li><a href="#extensions">Extensions</a></li>
+      <li><a href="#environment">Environment variables</a></li>
+      <li><a href="#ownership">File ownership</a></li>
+      <li><a href="#cron">Cron jobs</a></li>
+      <li><a href="#mail">Sending mail</a></li>
+      <li><a href="#keys">SSH and GPG keys</a></li>
+      <li><a href="#pdf">PDF, images and video</a></li>
+      <li><a href="#tools">Command-line tools</a></li>
+      <li><a href="#xdebug">Xdebug</a></li>
+      <li><a href="#oracle">Oracle</a></li>
+      <li><a href="#sourceguardian">SourceGuardian</a></li>
+      <li><a href="#chartdirector">ChartDirector</a></li>
+      <li><a href="#logs">Logs and processes</a></li>
+      <li><a href="#defaults">Security and locale</a></li>
+      <li><a href="#extend">Building on top of it</a></li>
+    </ul>
+  </nav>
+  <main>
+  <section id="start">
+<h2>Quick start</h2>
+<p>Serve the current directory on <code>http://localhost:8080</code>:</p>
+<pre><code>docker run -d -p 8080:80 -v "$PWD":/var/www/html ghcr.io/fduarte42/docker-php:8.4-slim</code></pre>
+<p>The same with Compose, for a project whose entry point is <code>public/index.php</code>:</p>
+<pre><code>services:
+  web:
+    image: ghcr.io/fduarte42/docker-php:8.4-slim
+    ports:
+      - "8080:80"
+    environment:
+      DOCUMENT_ROOT: /public
+      WWW_DATA_UID: 1000   # your own ids, see File ownership
+      WWW_DATA_GID: 1000
+    volumes:
+      - ./:/var/www/html
+      - ./docker/php.ini:/usr/local/etc/php/conf.d/zzz-custom.ini:ro
+      - ./docker/crontab:/tmp/crontab:ro</code></pre>
+<p>Run commands inside the container as <code>www-data</code>, the user PHP runs as. Otherwise the files they create belong to root.</p>
+<pre><code>docker compose exec -u www-data web composer install</code></pre>
+  </section>
+
+  <section id="tags">
+<h2>Choosing a tag</h2>
+<p>A tag is the PHP version, then <code>-slim</code> if you want the smaller variant, then any add-ons. The <a href="./">tag picker</a> only offers combinations that exist.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Part</th><th scope="col">What it adds</th></tr></thead>
+<tbody>
+<tr><td><em>nothing</em></td><td>Full Legacy: everything in slim, plus Chromium, wkhtmltopdf, pngquant and the Microsoft core fonts</td></tr>
+<tr><td><code>-slim</code></td><td>The image without those</td></tr>
+<tr><td><code>-oci</code></td><td><a href="#oracle">Oracle Instant Client and oci8</a>, from PHP 8.2</td></tr>
+<tr><td><code>-debug</code></td><td><a href="#xdebug">Xdebug</a></td></tr>
+<tr><td><code>-sourceguardian</code></td><td><a href="#sourceguardian">SourceGuardian loader</a>, PHP 8.2 to 8.5</td></tr>
+<tr><td><code>-chartdirector</code></td><td><a href="#chartdirector">ChartDirector</a>, PHP 7.4 and 8.2, Full Legacy only</td></tr>
+</tbody></table></div>
+<p>Full Legacy will not be supported from PHP 8.7 on. The plain <code>8.7</code> tag will be the slim image, without a separate <code>8.7-slim</code>.</p>
+<p>Every tag works on amd64 and arm64 and is available from <code>ghcr.io/fduarte42/docker-php</code> and <code>docker.io/fduarte42/docker-php</code>. Tags are rebuilt in place, weekly or monthly depending on the version, so pull regularly to get security updates. To stay on one exact build, pin its digest.</p>
+  </section>
+
+  <section id="web">
+<h2>Web server</h2>
+<p>Apache listens on port 80 and passes PHP files to PHP-FPM. It serves plain HTTP only, so put a reverse proxy in front of it for HTTPS.</p>
+<h3>Document root</h3>
+<p>The value of <code>DOCUMENT_ROOT</code> is appended to <code>/var/www/html</code>. With <code>DOCUMENT_ROOT=/public</code>, Apache serves <code>/var/www/html/public</code>.</p>
+<h3>.htaccess</h3>
+<p><code>.htaccess</code> files are read everywhere below <code>/var/www/html</code>, so the usual front-controller rewrites work without further setup. Directory listings are off.</p>
+<h3>Modules</h3>
+<p>Besides Debian's defaults, these are enabled: rewrite, headers, expires, proxy, proxy_http, proxy_fcgi, setenvif and fcgid.</p>
+<h3>Reloading</h3>
+<p>After changing configuration in a running container, <code>www-data</code> can reload both services itself:</p>
+<pre><code>sudo /etc/init.d/apache2 reload
+sudo /usr/local/bin/php-fpm-reload.sh</code></pre>
+  </section>
+
+  <section id="php">
+<h2>PHP settings</h2>
+<p>Mount an ini file at <code>/usr/local/etc/php/conf.d/zzz-custom.ini</code>. The command line and PHP-FPM both load it last, so it overrides everything else.</p>
+<pre><code>; docker/php.ini
+memory_limit = 512M
+upload_max_filesize = 64M
+post_max_size = 64M</code></pre>
+<p>These are the values you are most likely to change:</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Setting</th><th scope="col">Web</th><th scope="col">Command line</th></tr></thead>
+<tbody>
+<tr><td><code>memory_limit</code></td><td>128M</td><td>unlimited</td></tr>
+<tr><td><code>max_execution_time</code></td><td>240</td><td>unlimited</td></tr>
+<tr><td><code>max_input_vars</code></td><td>1500</td><td>1500</td></tr>
+<tr><td><code>upload_max_filesize</code></td><td>2M</td><td>2M</td></tr>
+<tr><td><code>post_max_size</code></td><td>8M</td><td>8M</td></tr>
+<tr><td><code>display_errors</code></td><td>off, on in <code>-debug</code></td><td>off, on in <code>-debug</code></td></tr>
+<tr><td><code>log_errors</code></td><td>on</td><td>on</td></tr>
+<tr><td><code>date.timezone</code></td><td>Europe/Berlin</td><td>Europe/Berlin</td></tr>
+<tr><td><code>opcache.enable</code></td><td>on</td><td>off</td></tr>
+</tbody></table></div>
+<h3>PHP-FPM workers</h3>
+<p>PHP-FPM handles at most 5 requests at a time by default. Raise that for anything busier by mounting a second pool file. Use your PHP version in the path.</p>
+<pre><code># mount at /etc/php/8.4/fpm/pool.d/zz-pool.conf
+[www]
+pm.max_children = 20</code></pre>
+<h3>Sessions</h3>
+<p>Session files are kept in <code>/var/tmp/php-sessions</code> and expire after <code>PHP_GC_MAX_LIFETIME</code> seconds, 1440 by default. Mount a volume there if sessions should survive replacing the container.</p>
+  </section>
+
+  <section id="extensions">
+<h2>Extensions</h2>
+<p>Available in every image, besides the ones PHP always includes:</p>
+<p>apcu, bcmath, bz2, calendar, curl, dom, exif, ftp, gd, gettext, igbinary, imagick, imap, intl, ldap, mbstring, memcached, msgpack, mysqli, opcache, pcntl, pdo_mysql, pdo_pgsql, pdo_sqlite, pgsql, raphf, redis, shmop, soap, sockets, sqlite3, ssh2, sysvmsg, sysvsem, sysvshm, xml, xmlreader, xmlwriter, xsl, zip</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Extension</th><th scope="col">PHP versions</th></tr></thead>
+<tbody>
+<tr><td>decimal, http, ffi, sodium</td><td>7.4 and later</td></tr>
+<tr><td>valkey_glide</td><td>8.2 and later</td></tr>
+<tr><td>apc, propro</td><td>5.6 and 7.4</td></tr>
+<tr><td>mysql</td><td>5.6</td></tr>
+</tbody></table></div>
+<p>valkey_glide is the extension only. Install its PHP classes in your project with <code>composer require valkey-io/valkey-glide-php</code>.</p>
+<p>Need another one? See <a href="#extend">Building on top of it</a>.</p>
+  </section>
+
+  <section id="environment">
+<h2>Environment variables</h2>
+<p>Every variable you pass to the container is visible to PHP through <code>getenv()</code> and to cron jobs. <code>$_ENV</code> stays empty, which is PHP's own default. These have a meaning to the image:</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">Effect</th></tr></thead>
+<tbody>
+<tr><td><code>DOCUMENT_ROOT</code></td><td><code>/</code></td><td>Directory to serve, below <code>/var/www/html</code></td></tr>
+<tr><td><code>PHP_GC_MAX_LIFETIME</code></td><td><code>1440</code></td><td>Session lifetime in seconds</td></tr>
+<tr><td><code>WWW_DATA_UID</code>, <code>WWW_DATA_GID</code></td><td><code>33</code></td><td><a href="#ownership">Ids for <code>www-data</code></a></td></tr>
+<tr><td><code>SSH_AUTH_PORT</code></td><td>not set</td><td><a href="#keys">Address of an SSH agent</a>, as <code>host:port</code></td></tr>
+<tr><td><code>XDEBUG_REMOTE_HOST</code></td><td>not set</td><td><a href="#xdebug">Where your IDE runs</a>, in <code>-debug</code> images</td></tr>
+<tr><td><code>COMPOSER_HOME</code></td><td><code>/composer</code></td><td>Home of the globally installed Composer tools</td></tr>
+<tr><td><code>PUPPETEER_EXECUTABLE_PATH</code></td><td><code>/usr/bin/chromium</code></td><td>Full Legacy only</td></tr>
+<tr><td><code>PUPPETEER_SKIP_CHROMIUM_DOWNLOAD</code></td><td><code>true</code></td><td>Full Legacy only</td></tr>
+</tbody></table></div>
+  </section>
+
+  <section id="ownership">
+<h2>File ownership</h2>
+<p>PHP runs as <code>www-data</code> with id 33, so files it writes to a mounted directory belong to id 33 on a Linux host. Give <code>www-data</code> your own ids instead:</p>
+<pre><code>docker run -d -p 8080:80 \
+  -e WWW_DATA_UID=$(id -u) -e WWW_DATA_GID=$(id -g) \
+  -v "$PWD":/var/www/html ghcr.io/fduarte42/docker-php:8.4-slim</code></pre>
+<p>The change happens at startup, before any service runs. It only touches files that are part of the image. Your mounted files keep their owner. It needs the container to start as root, which is the default, and ids must not be 0.</p>
+  </section>
+
+  <section id="cron">
+<h2>Cron jobs</h2>
+<p>Mount a crontab at <code>/tmp/crontab</code>. It is installed for <code>www-data</code> when the container starts, so restart the container after changing it.</p>
+<pre><code>*/5 * * * * cd /var/www/html &amp;&amp; php bin/console app:sync &gt;&gt; var/log/cron.log 2&gt;&amp;1</code></pre>
+<p>Jobs see the container's environment variables and run in Europe/Berlin time. Redirect their output as above: there is no local mailbox to receive it.</p>
+  </section>
+
+  <section id="mail">
+<h2>Sending mail</h2>
+<p>PHP's <code>mail()</code> works without setup if a mail server is reachable under the host name <code>mail</code> on port 25. In Compose, that is a service named <code>mail</code>.</p>
+<p>To use another server or a login, mount your own <code>/etc/ssmtp/ssmtp.conf</code>:</p>
+<pre><code>mailhub=smtp.example.com:587
+UseSTARTTLS=YES
+AuthUser=user
+AuthPass=secret
+FromLineOverride=YES</code></pre>
+<p>Libraries that speak SMTP themselves, such as Symfony Mailer or PHPMailer, don't use this file.</p>
+  </section>
+
+  <section id="keys">
+<h2>SSH and GPG keys</h2>
+<h3>SSH keys from a directory</h3>
+<p>Mount a directory at <code>/ssh</code>. Files named <code>id_*</code> are copied to <code>www-data</code> and root with the right permissions at startup, so Composer and Git can use private repositories.</p>
+<pre><code>-v ~/.ssh:/ssh:ro</code></pre>
+<h3>SSH agent over TCP</h3>
+<p>To keep the keys out of the container, expose your agent on a TCP port and give the image its address. Set <code>SSH_AUTH_SOCK</code> as well, so that programs find it:</p>
+<pre><code># on the host
+socat TCP-LISTEN:9999,bind=127.0.0.1,fork UNIX-CONNECT:"$SSH_AUTH_SOCK"
+
+# options for docker run
+-e SSH_AUTH_PORT=host.docker.internal:9999 -e SSH_AUTH_SOCK=/tmp/ssh-agent.sock</code></pre>
+<p>Anyone who can reach that port can use your keys while it is open. The example works with Docker Desktop. On Linux, bind to the address of the Docker bridge and use that address in <code>SSH_AUTH_PORT</code>. If both the port and <code>/ssh</code> are given, the agent is used and the directory is ignored.</p>
+<h3>GPG</h3>
+<p>Mount a directory at <code>/gnupg</code>. These files are imported for <code>www-data</code> if they exist: <code>gpg-key.asc</code>, <code>gpg-secret-key.asc</code> and <code>trust.txt</code> (owner trust).</p>
+<h3>Git</h3>
+<p>For <code>www-data</code>, Git accepts repositories owned by any user, so mounted projects don't cause “dubious ownership” errors.</p>
+  </section>
+
+  <section id="pdf">
+<h2>PDF, images and video</h2>
+<h3>pdftk</h3>
+<p>The <code>pdftk</code> command is a replacement built on qpdf, so no Java is needed. It supports:</p>
+<ul>
+<li><code>cat</code>, <code>shuffle</code>, <code>burst</code>, <code>rotate</code></li>
+<li><code>stamp</code>, <code>multistamp</code>, <code>background</code>, <code>multibackground</code></li>
+<li><code>fill_form</code> with FDF or XFDF, and <code>flatten</code></li>
+<li><code>dump_data</code>, <code>dump_data_fields</code>, <code>update_info</code>, each also with <code>_utf8</code></li>
+<li>passwords and permissions: <code>input_pw</code>, <code>owner_pw</code>, <code>user_pw</code>, <code>allow</code></li>
+</ul>
+<p>Not supported: <code>generate_fdf</code>, <code>dump_data_annots</code>, <code>attach_files</code>, <code>unpack_files</code>, and changing bookmarks or page labels. <code>encrypt_128bit</code> uses AES, because qpdf refuses the outdated RC4.</p>
+<h3>Reading PDFs</h3>
+<p>poppler-utils provides <code>pdftotext</code>, <code>pdftoppm</code> and more. ImageMagick can't read PDFs here, because Ghostscript is left out for security. Convert pages with <code>pdftoppm</code> first:</p>
+<pre><code>pdftoppm -png -r 150 document.pdf page</code></pre>
+<h3>HTML to PDF</h3>
+<p>Full Legacy has Chromium and wkhtmltopdf. Puppeteer finds the installed Chromium by itself. Start Chromium with <code>--no-sandbox</code>, it doesn't start in the container otherwise:</p>
+<pre><code>chromium --headless --no-sandbox --print-to-pdf=page.pdf https://example.com</code></pre>
+<h3>Images</h3>
+<p>ImageMagick is available as <code>convert</code> and through imagick. It reads and writes AVIF, HEIC, SVG and EXR, and reads DJVU and WMF. pngquant is part of Full Legacy.</p>
+<h3>Video</h3>
+<p>ffmpeg is included, without drivers for hardware acceleration.</p>
+<h3>Fonts</h3>
+<p>Every image has DejaVu and free equivalents of Helvetica, Times, Courier, Palatino and Symbol. Full Legacy adds Arial, Times New Roman, Verdana and the other Microsoft core fonts. Chinese, Japanese, Korean and emoji fonts are not included.</p>
+  </section>
+
+  <section id="tools">
+<h2>Command-line tools</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">For</th><th scope="col">Commands</th></tr></thead>
+<tbody>
+<tr><td>PHP projects</td><td><code>composer</code>, <code>phpcs</code>, <code>psalm</code>, <code>composer-require-checker</code></td></tr>
+<tr><td>Frontend</td><td><code>node</code> 24, <code>npm</code>, <code>yarn</code> 1</td></tr>
+<tr><td>Files and network</td><td><code>git</code>, <code>curl</code>, <code>wget</code>, <code>ssh</code>, <code>unzip</code>, <code>7z</code>, <code>socat</code></td></tr>
+<tr><td>In a shell</td><td><code>htop</code>, <code>nano-tiny</code></td></tr>
+<tr><td>Startup order</td><td><code>wait-for-it.sh</code>, which waits for a port</td></tr>
+</tbody></table></div>
+<p>PHP 5.6 has Composer 2.2 and phpcs, but neither psalm nor composer-require-checker.</p>
+<pre><code>wait-for-it.sh db:3306 -t 60 -- php bin/console doctrine:migrations:migrate -n</code></pre>
+  </section>
+
+  <section id="xdebug">
+<h2>Xdebug</h2>
+<p>Images with <code>-debug</code> contain Xdebug for step debugging and show PHP errors in the output. Don't use them in production.</p>
+<ol>
+<li>Tell the container where your IDE runs: <code>-e XDEBUG_REMOTE_HOST=host.docker.internal</code>. On Linux, also add <code>--add-host host.docker.internal:host-gateway</code>.</li>
+<li>Let your IDE listen on port <strong>9000</strong>. The Xdebug 3 default of 9003 is not used here.</li>
+<li>Trigger a session. Nothing is debugged without a trigger. In the browser, use an Xdebug helper extension or add <code>?XDEBUG_TRIGGER=1</code> to the address. On the command line:</li>
+</ol>
+<pre><code>XDEBUG_TRIGGER=1 php bin/console app:sync</code></pre>
+<p>The IDE key is <code>PHPSTORM</code>. PHP 5.6 comes with Xdebug 2, which is triggered with <code>XDEBUG_SESSION_START=1</code> in the address or <code>XDEBUG_CONFIG="idekey=PHPSTORM"</code> on the command line.</p>
+  </section>
+
+  <section id="oracle">
+<h2>Oracle</h2>
+<p>Images with <code>-oci</code> contain the oci8 extension and Oracle Instant Client: version 21.4 on amd64 and 19.10 on arm64, in <code>/opt/oracle/instantclient</code>. pdo_oci is not included.</p>
+<pre><code>$db = oci_connect('user', 'password', '//db.example.com:1521/SERVICE', 'AL32UTF8');</code></pre>
+  </section>
+
+  <section id="sourceguardian">
+<h2>SourceGuardian</h2>
+<p>Images with <code>-sourceguardian</code> load the SourceGuardian loader, which runs PHP files encoded with SourceGuardian. It can be combined with <code>-oci</code>, but not with <code>-debug</code>.</p>
+  </section>
+
+  <section id="chartdirector">
+<h2>ChartDirector</h2>
+<p>Images with <code>-chartdirector</code> load the ChartDirector extension. Its PHP file is on the include path:</p>
+<pre><code>require_once 'phpchartdir.php';</code></pre>
+<p>ChartDirector is commercial software. Without a license, it marks the charts it draws.</p>
+  </section>
+
+  <section id="logs">
+<h2>Logs and processes</h2>
+<p>supervisord starts and restarts Apache, PHP-FPM, cron and rsyslog. <code>docker logs</code> shows their start and stop messages. Requests and PHP errors go to files:</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">File</th><th scope="col">Content</th><th scope="col">Rotated</th></tr></thead>
+<tbody>
+<tr><td><code>/var/log/apache2/access.log</code></td><td>Requests</td><td>daily, 14 kept</td></tr>
+<tr><td><code>/var/log/apache2/error.log</code></td><td>Apache and PHP errors, <code>error_log()</code></td><td>daily, 14 kept</td></tr>
+<tr><td><code>/var/log/php8.4-fpm.log</code></td><td>PHP-FPM itself, named after your version</td><td>weekly, 12 kept</td></tr>
+<tr><td><code>/var/log/syslog</code></td><td>Cron and other system messages</td><td>weekly, 4 kept</td></tr>
+</tbody></table></div>
+<pre><code>docker compose exec web tail -f /var/log/apache2/error.log</code></pre>
+  </section>
+
+  <section id="defaults">
+<h2>Security and locale</h2>
+<ul>
+<li>Apache doesn't reveal its version, and TRACE requests are refused.</li>
+<li>PHP errors are logged and not shown, except in <code>-debug</code> images.</li>
+<li>Ghostscript is not installed, because it is a common way to attack ImageMagick.</li>
+<li><code>www-data</code> can use <code>sudo</code> only for the two reload commands.</li>
+<li>An SSH server is installed, but not started.</li>
+</ul>
+<p>System and PHP use the Europe/Berlin time zone. Set <code>date.timezone</code> in your ini file to change it for PHP. The available locales are en_US, en_GB, fr_FR, es_ES, pt_PT and de_DE, all in UTF-8.</p>
+  </section>
+
+  <section id="extend">
+<h2>Building on top of it</h2>
+<p>Extensions come from the packages.sury.org repository, which is already set up. Name the package after the PHP version of your base image:</p>
+<pre><code>FROM ghcr.io/fduarte42/docker-php:8.4-slim
+
+RUN apt-get update \
+ &amp;&amp; apt-get install -y --no-install-recommends php8.4-gmp \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*
+
+COPY docker/php.ini /etc/php/8.4/mods-available/zzz-custom.ini
+COPY --chown=www-data:www-data . /var/www/html</code></pre>
+<p>To run a process of your own next to Apache and PHP-FPM, append it to the supervisord configuration:</p>
+<pre><code>RUN printf '%s\n' '' '[program:worker]' \
+    'command=php /var/www/html/bin/console messenger:consume async' \
+    'user=www-data' 'autorestart=true' \
+    &gt;&gt; /etc/supervisor/conf.d/supervisord.conf</code></pre>
+<p>Keep the image's entrypoint. If you replace it, <code>WWW_DATA_UID</code> and <code>WWW_DATA_GID</code> stop working.</p>
+  </section>
+  </main>
+</div>
+
+<footer><div class="wrap"><p>Something missing or broken? <a href="https://github.com/fduarte42/docker-php/issues">Open an issue on GitHub</a>.</p></div></footer>
+</body>
+</html>

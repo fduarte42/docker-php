@@ -11,6 +11,7 @@ rebuilt on a schedule and published to two registries:
 
 **Repository**: [fduarte42/docker-php](https://github.com/fduarte42/docker-php)
 
+The full user documentation is at <https://fduarte42.github.io/docker-php/docs.html> (`site/docs.html`).
 Maintainer-level detail (build internals, conventions, pitfalls) is in `CLAUDE.md`. Terms are defined in
 `CONTEXT.md`.
 
@@ -50,8 +51,8 @@ The per-version gates live in `VERSION_TABLE` in `versions.sh`.
 
 - PHP-FPM + CLI from the sury.org packages, served by Apache. Debian trixie-slim base.
 - supervisord as the process manager (not systemd). It runs apache2, php-fpm, cron, rsyslog and the
-  one-shot `docker-php-init`. Logs under `/var/log` (syslog, apache2, php-fpm) are rotated daily by
-  logrotate (via cron), and the daemons reopen their files afterwards.
+  one-shot `docker-php-init`. Logs under `/var/log` are rotated by logrotate (via cron; apache2 daily,
+  syslog and php-fpm weekly), and the daemons reopen their files afterwards.
 - ffmpeg and ImageMagick, the latter with SVG, PANGO, DJVU, EXR, WMF and AVIF/HEIC (read and write).
   Debian packages are installed without their recommends, so there are no GPU drivers (no ffmpeg
   hardware acceleration) and no pocketsphinx model for ffmpeg's `asr` filter.
@@ -83,7 +84,8 @@ docker run -d -p 80:80 -v /path/to/app:/var/www/html ghcr.io/fduarte42/docker-ph
   load it last.
 - **Host ownership:** `-e WWW_DATA_UID=$(id -u) -e WWW_DATA_GID=$(id -g)` remaps `www-data` to your
   ids before anything starts, so files written in bind mounts are owned by you.
-- **SSH:** `-e SSH_AUTH_PORT=<port>` forwards an SSH agent to `/tmp/ssh-agent.sock`. Alternatively,
+- **SSH:** `-e SSH_AUTH_PORT=<host>:<port>` forwards an SSH agent to `/tmp/ssh-agent.sock`; also set
+  `-e SSH_AUTH_SOCK=/tmp/ssh-agent.sock` so programs use it. Alternatively,
   mount a `/ssh` directory with `id_*` keys.
 - **GPG:** mount `/gnupg` containing `gpg-key.asc`, `gpg-secret-key.asc` and `trust.txt`.
 - **Cron:** put a crontab at `/tmp/crontab`. It is installed for `www-data`, and the jobs see the

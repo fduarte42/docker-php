@@ -128,14 +128,14 @@ next to their `apt-get` on purpose, not in the table), and adding it to `WEEKLY`
   per-process timeout — `8.3-slim`/`8.5-slim` failed on it flakily (run `33710365591`). Native arm64
   removes both problems. Byproducts now public in both registries: per-arch `…-amd64`/`…-arm64` tags
   and `cache-valkey-glide-<version>-<arch>`. Nothing consumes them; they are safe to prune.
-- `site/` — the GitHub Pages site: one static `index.html` (tag picker + consumer docs) and a self-hosted font
-  (no Google Fonts request). `build-site.sh` copies it to `_site/` (gitignored) and writes `tags.txt` from
+- `site/` — the GitHub Pages site: `index.html` (tag picker), `docs.html` (the full user documentation), a shared
+  `style.css` and a self-hosted font (no Google Fonts request). `build-site.sh` copies it to `_site/` (gitignored) and writes `tags.txt` from
   `build-all.sh -L`; the picker and the version table are built from that file, so a new version or flavor shows
   up by itself (a flavor's label/colour is in `FLAVORS` in the page). Hand-kept: the headline's version range,
   the `MONTHLY` list, and the prose, which follows `repo.md`. `.github/workflows/pages.yml` deploys it on
   pushes to `master` that touch the site, `build-all.sh` or `versions.sh`. Not in `docs/`: that holds agent docs.
 - `repo.md` — the overview for people: versions/variants/flavors table, what is in the image, how to run
-  it (consumer-facing side of the runtime contract), build and CI in brief. Keep it and `site/index.html` in step when the
+  it (consumer-facing side of the runtime contract), build and CI in brief. Keep it, `site/index.html` and `site/docs.html` in step when the
   version table, schedules or contract change; internals belong here, not there.
 
 ## Runtime contract of the images (don't break these for consumers)
@@ -146,7 +146,8 @@ Executable form: `verify-image.sh`. Keep the two in step.
   Non-slim also sets `PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true` and `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium`.
 - Consumer ini override hook: `/usr/local/etc/php/conf.d/zzz-custom.ini` (symlinked into the version's
   `mods-available` and both cli/fpm `conf.d`) — for `docker-php` upstream compatibility. Keep it working.
-- `docker-php-init` runtime inputs: `SSH_AUTH_PORT` (socat-forwarded agent at `/tmp/ssh-agent.sock`), or a
+- `docker-php-init` runtime inputs: `SSH_AUTH_PORT` (`host:port`, despite the name; socat-forwarded agent at
+  `/tmp/ssh-agent.sock`, consumers set `SSH_AUTH_SOCK` themselves), or a
   mounted `/ssh` dir with `id_*` keys; GPG material from `/gnupg/{gpg-key.asc,gpg-secret-key.asc,trust.txt}`.
 - `ENTRYPOINT` = `/usr/local/bin/docker-php-entrypoint` (`build/scripts/`), which `exec`s `CMD`. With
   `WWW_DATA_UID` / `WWW_DATA_GID` set (e.g. `-e WWW_DATA_UID=$(id -u) -e WWW_DATA_GID=$(id -g)`) it remaps

@@ -6,142 +6,7 @@
 <title>docker-php: PHP-FPM and Apache images</title>
 <meta name="description" content="Multi-arch PHP-FPM + Apache container images for PHP 5.6 to 8.6, with optional xdebug, Oracle oci8, SourceGuardian and ChartDirector.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%233a7ca5' d='M4.25 1.5h7.5v6h-7.5zM0 8.5h7.5v6H0zM8.5 8.5H16v6H8.5z'/%3E%3Cpath fill='%231c4469' d='M5.65 2.5h.6v4h-.6zM7.05 2.5h.6v4h-.6zM8.45 2.5h.6v4h-.6zM9.85 2.5h.6v4h-.6zM1.4 9.5h.6v4h-.6zM2.8 9.5h.6v4h-.6zM4.2 9.5h.6v4h-.6zM5.6 9.5h.6v4h-.6zM9.9 9.5h.6v4h-.6zM11.3 9.5h.6v4h-.6zM12.7 9.5h.6v4h-.6zM14.1 9.5h.6v4h-.6z'/%3E%3C/svg%3E">
-<style>
-@font-face {
-  font-family: Archivo;
-  src: url(archivo.woff2) format("woff2");
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  font-display: swap;
-}
-:root {
-  --ink: #12263f;
-  --soft: #4b5f78;
-  --sky: #d5e4ee;
-  --paper: #fff;
-  --line: #b9cad8;
-  --blue: #1f5f99;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  color: var(--ink);
-  background: var(--paper);
-  font: 1.0625rem/1.55 Archivo, system-ui, sans-serif;
-}
-a { color: var(--blue); text-underline-offset: .15em; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
-.wrap { max-width: 70rem; margin: 0 auto; padding: 0 1.5rem; }
-
-/* Picker */
-.yard { background: var(--sky); padding: 1.5rem 0 3.5rem; }
-.top { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; }
-.top strong { font-weight: 700; }
-.top nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
-.top a { color: var(--ink); }
-h1 {
-  margin: 3rem 0 .5rem;
-  max-width: 22ch;
-  font-size: clamp(2.2rem, 5.5vw, 3.9rem);
-  font-stretch: 72%;
-  font-weight: 750;
-  line-height: 1.02;
-  text-wrap: balance;
-}
-.lead { max-width: 58ch; margin: 0 0 2.5rem; font-size: 1.15rem; }
-.picker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2.5rem 3.5rem; align-items: end; }
-fieldset { border: 0; margin: 0 0 1.4rem; padding: 0; min-width: 0; }
-fieldset:last-of-type { margin-bottom: 0; }
-legend { padding: 0; margin-bottom: .45rem; font-weight: 650; }
-.opts { display: flex; flex-wrap: wrap; gap: .4rem; }
-.opts label { position: relative; cursor: pointer; }
-.opts input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-.opts span {
-  display: block;
-  padding: .45rem .85rem;
-  background: var(--paper);
-  border: 2px solid transparent;
-  font-weight: 550;
-}
-.opts label:hover span { border-color: var(--ink); }
-.opts input:checked + span { background: var(--ink); color: #fff; }
-.opts input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
-.opts input:disabled { cursor: not-allowed; }
-.opts input:disabled + span { background: none; border: 2px dashed #8ca3b6; color: var(--soft); }
-.note { min-height: 1.55em; margin: .6rem 0 0; color: var(--ink); font-size: .95rem; }
-
-.stack { list-style: none; margin: 0; padding: 0; border-bottom: 6px solid var(--ink); }
-.box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 4.6rem;
-  padding: .5rem 1.1rem;
-  margin-top: 3px;
-  color: #fff;
-  background-color: var(--c);
-  background-image: repeating-linear-gradient(90deg, #0000 0 10px, #0002 10px 13px, #0000 13px 20px, #fff1 20px 22px);
-  border: solid #0003;
-  border-width: 5px 7px;
-}
-.box b { font-size: 1.9rem; font-stretch: 68%; font-weight: 750; line-height: 1; white-space: nowrap; }
-.box small { max-width: 24ch; text-align: right; font-size: .9rem; line-height: 1.25; font-weight: 550; }
-.box.dark { color: var(--ink); }
-.box.new { animation: lower .32s cubic-bezier(.2, .8, .3, 1); }
-@keyframes lower { from { transform: translateY(-2.5rem); opacity: 0; } }
-
-.result { margin-top: 2.5rem; background: var(--ink); color: #fff; padding: 1.4rem 1.5rem 1.5rem; }
-.ref { display: block; font: 750 clamp(1.25rem, 3.4vw, 2.3rem)/1.15 Archivo, sans-serif; font-stretch: 72%; overflow-wrap: anywhere; }
-.bar { display: flex; flex-wrap: wrap; gap: .75rem 2rem; align-items: center; margin: 1.1rem 0 .8rem; }
-.bar fieldset { margin: 0; }
-.bar .opts span { background: #ffffff1f; padding: .3rem .7rem; }
-.bar .opts input:checked + span { background: #fff; color: var(--ink); }
-.bar .opts label:hover span { border-color: #fff; }
-.result :focus-visible, .bar .opts input:focus-visible + span { outline-color: #e0a526; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-pre { margin: 0; overflow-x: auto; font: .92rem/1.6 var(--mono); }
-.result pre { padding: .9rem 0; }
-button {
-  font: 650 1rem Archivo, sans-serif;
-  color: var(--ink);
-  background: #e0a526;
-  border: 0;
-  padding: .6rem 1.1rem;
-  cursor: pointer;
-}
-button:hover { background: #f0ba42; }
-
-/* Reference */
-main section { padding: 3.5rem 0 0; }
-main section:last-child { padding-bottom: 4.5rem; }
-h2 { margin: 0 0 1rem; font-size: 2rem; font-stretch: 76%; font-weight: 720; line-height: 1.1; }
-p, dd { max-width: 68ch; }
-.scroll { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; vertical-align: top; padding: .65rem 1.5rem .65rem 0; border-bottom: 1px solid var(--line); }
-thead th { border-bottom: 2px solid var(--ink); }
-.facts { display: grid; grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr); gap: 0 2rem; margin: 0; }
-.facts dt, .facts dd { margin: 0; padding: .7rem 0; }
-.facts dt { font-weight: 650; }
-.facts dd { border-bottom: 1px solid var(--line); max-width: none; }
-.facts dt { border-bottom: 1px solid var(--line); margin-right: -2rem; }
-footer { background: var(--sky); padding: 1.75rem 0; }
-footer p { margin: 0; }
-
-@media (max-width: 50rem) {
-  .picker { grid-template-columns: minmax(0, 1fr); }
-  h1 { margin-top: 2rem; }
-  th, td { padding-right: .7rem; font-size: .95rem; }
-  th:last-child, td:last-child { padding-right: 0; }
-  .facts { grid-template-columns: minmax(0, 1fr); }
-  .facts dt { border: 0; margin: 0; padding-bottom: 0; }
-  .facts dd { padding-top: .15rem; }
-}
-@media (prefers-reduced-motion: reduce) { .box.new { animation: none; } }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="yard">
@@ -149,6 +14,7 @@ footer p { margin: 0; }
     <div class="top">
       <strong>fduarte42/docker-php</strong>
       <nav aria-label="Links">
+        <a href="docs.html">Documentation</a>
         <a href="https://github.com/fduarte42/docker-php">GitHub</a>
         <a href="https://github.com/fduarte42/docker-php/pkgs/container/docker-php">GHCR</a>
         <a href="https://hub.docker.com/r/fduarte42/docker-php">Docker Hub</a>
@@ -208,17 +74,19 @@ footer p { margin: 0; }
   </section>
 
   <section>
-    <h2>Configure a container</h2>
-    <dl class="facts">
-      <dt>Your code</dt><dd>Mount it at <code>/var/www/html</code>. Apache listens on port 80.</dd>
-      <dt>Document root</dt><dd><code>-e DOCUMENT_ROOT=/public</code> serves <code>/var/www/html/public</code>. The default is <code>/</code>.</dd>
-      <dt>PHP settings</dt><dd>Mount an ini file at <code>/usr/local/etc/php/conf.d/zzz-custom.ini</code>. The CLI and FPM both load it last.</dd>
-      <dt>File ownership</dt><dd><code>-e WWW_DATA_UID=$(id -u) -e WWW_DATA_GID=$(id -g)</code> gives <code>www-data</code> your ids, so files written to mounts belong to you.</dd>
-      <dt>Cron</dt><dd>Mount a crontab at <code>/tmp/crontab</code>. Jobs run as <code>www-data</code> and see the container's environment.</dd>
-      <dt>SSH</dt><dd>Mount a <code>/ssh</code> directory with your <code>id_*</code> keys, or set <code>SSH_AUTH_PORT</code> to forward an agent.</dd>
-      <dt>GPG</dt><dd>Mount <code>/gnupg</code> with <code>gpg-key.asc</code>, <code>gpg-secret-key.asc</code> and <code>trust.txt</code>.</dd>
-      <dt>Reloading</dt><dd><code>www-data</code> can run <code>sudo /etc/init.d/apache2 reload</code> and <code>sudo /usr/local/bin/php-fpm-reload.sh</code>.</dd>
-    </dl>
+    <h2>Configure and use it</h2>
+    <ul class="links">
+      <li><a href="docs.html#start">Quick start</a></li>
+      <li><a href="docs.html#php">PHP settings</a></li>
+      <li><a href="docs.html#environment">Environment variables</a></li>
+      <li><a href="docs.html#ownership">File ownership</a></li>
+      <li><a href="docs.html#cron">Cron jobs</a></li>
+      <li><a href="docs.html#mail">Sending mail</a></li>
+      <li><a href="docs.html#keys">SSH and GPG keys</a></li>
+      <li><a href="docs.html#pdf">PDF, images and video</a></li>
+      <li><a href="docs.html#xdebug">Xdebug</a></li>
+      <li><a href="docs.html#extend">Building on top of it</a></li>
+    </ul>
   </section>
 </main>
 
