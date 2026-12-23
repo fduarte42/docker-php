@@ -54,9 +54,14 @@ Published to `ghcr.io/fduarte42/docker-php` and `docker.io/fduarte42/docker-php`
 
 ## Image chain (order matters — each flavor derives FROM the previously built tag)
 `Dockerfile` is the only one built from Debian; it produces both **variants** (see `CONTEXT.md`):
-`--target full` → `X.Y`, `--target slim` → `X.Y-slim`. Tag names never contain "full".
+`--target slim` → `X.Y-slim`, `--target full` → `X.Y`. Tag names never contain "full". Stage `full` is `FROM slim`
+plus one layer (`add-full.sh`), so the two share all slim layers — but only if one builder builds both, full
+while slim is still in its cache. Hence `build-all.sh` builds slim, then full, then the flavors, and CI has both
+in one job. It is a stage, not a `FROM` on the `-slim` tag, so full
+also builds on its own (`-n`). In a local `-l`
+build, full uses `--no-cache-filter full` instead of `--no-cache` after slim, for the same reason.
 Everything else is `FROM ${BASE_IMAGENAME}:${PHP_VERSION}${FLAVOR}${TAG_SUFFIX}`, so `build-all.sh` must
-keep building base → debug → oci → sourceguardian in that sequence:
+keep building bases → debug → oci → sourceguardian in that sequence:
 
 | Dockerfile | derives from | produces |
 |---|---|---|
@@ -80,20 +85,17 @@ next to their `apt-get` on purpose, not in the table), and adding it to `WEEKLY`
   (CI only) and, via `-L`, is the single source of truth for the tag list the CI merge job consumes.
 - `build/Dockerfile*` — thin; they bind-mount their vendored assets and delegate the real work to a shell
   script. `Dockerfile`
-  has four stages: `valkey-glide-builder` compiles the extension; `image` runs `build.sh` with `ARG VARIANT`
-  (no default) and bind-mounts both the resulting `.so` and `packages/` (wkhtmltox debs) into that layer;
-  `full` (= `image` + the Puppeteer `ENV`) and `slim` (= `image`) are the final targets. `build-all.sh`
-  passes `--target` and `VARIANT` together via `variant_args` so they cannot disagree.
+  has three stages: `valkey-glide-builder` compiles the extension; `slim` runs `build.sh` and bind-mounts the
+  resulting `.so` into that layer; `full` (`FROM slim`) sets the Puppeteer `ENV` and runs `add-full.sh` with
+  `packages/` (wkhtmltox debs) bind-mounted. `build-all.sh` picks the variant with `--target`.
   `TARGETARCH`/`PHP_VERSION` are declared once above the first `FROM` and re-declared (bare) in the stages.
 - `build/build.sh` — the actual image construction (APT repos, PHP + extensions, Apache, PHP ini, Composer,
-  permissions) for both variants. It rejects any `VARIANT` other than `full`/`slim`. The whole slim delta
-  sits in two places at the top: the `FULL_PACKAGES` array (`chromium`, `pngquant`,
-  `ttf-mscorefonts-installer`, `xfonts-base`, `xfonts-75dpi`, spliced into the one big `apt-get install`)
-  and the `if [ "$VARIANT" = full ]` block right after it (wkhtmltox `.deb` from the read-only
-  `/tmp/packages` mount; it installs straight into `/usr/local/bin`). The msfonts EULA preseed runs for
-  both; it is a no-op for slim.
+  permissions): the complete slim image.
+- `build/add-full.sh` — everything full has on top of slim: `chromium`, `pngquant`, `ttf-mscorefonts-installer`
+  (with its EULA preseed), `xfonts-base`, `xfonts-75dpi`, and the wkhtmltox `.deb` from the read-only
+  `/tmp/packages` mount (it installs straight into `/usr/local/bin`).
 - `build/build-valkey-glide.sh` — runs only in the `valkey-glide-builder` stage; produces
-  `/out/valkey_glide.so`, or an empty `/out` when `VALKEY_GLIDE=no` (required arg, no default, like `VARIANT`;
+  `/out/valkey_glide.so`, or an empty `/out` when `VALKEY_GLIDE=no` (required arg, no default;
   `build-all.sh` passes it from the table).
 - `build/add-*.sh` — one per optional flavor: `add-debug.sh` (xdebug), `add-oci.sh` (Oracle Instant Client
   + oci8), `add-sourceguardian.sh` (ixed loader), `add-chartdirector.sh`.
@@ -104,7 +106,7 @@ next to their `apt-get` on purpose, not in the table), and adding it to `WEEKLY`
   git** (patched wkhtmltox debs, ChartDirector, SourceGuardian loaders, Oracle Instant Client zips). They are
   never `COPY`ed: a `COPY` + later `rm` still ships the files (all four Oracle zips, both arches, were
   ~139MB of every `-oci*` tag). Each Dockerfile bind-mounts its asset dir read-only for the one `RUN` that
-  needs it — `packages/` at `/tmp/packages` for `build.sh`, `driver/oracle/` or `extension/` at
+  needs it — `packages/` at `/tmp/packages` for `add-full.sh`, `driver/oracle/` or `extension/` at
   `/tmp/vendor` for the flavor scripts. Scripts pick the file by exact name per `$TARGETARCH` (versions
   included in `add-oci.sh`) — replacing one means updating that script too, and must not try to delete it.
 - `.github/workflows/docker-build.yml` — the only workflow that builds images. Two crons: weekly (Thu 00:00 UTC) builds the
@@ -114,12 +116,11 @@ next to their `apt-get` on purpose, not in the table), and adding it to `WEEKLY`
   `dispatch: <input>`. Three jobs:
   - `prepare` — picks the versions (cron → its set; `workflow_dispatch` input `php_versions`: `all` = both
     sets, `weekly`, `monthly`, or a space-separated list) and turns them into the job matrix via
-    `./build-all.sh -M`, which lists only the `{php_version, variant}` pairs that build something (no slim
-    jobs for 5.6/7.4) and fails on an unknown version. Dispatch one version to test it instead of the whole
+    `./build-all.sh -M`, which prints them as a JSON list and fails on an unknown version. Dispatch one version to test it instead of the whole
     fan-out.
-  - `build` — matrix of `job` (from `prepare`) × `amd64|arm64`, `fail-fast: false`, 2G swap, logs into
+  - `build` — matrix of `php_version` (from `prepare`) × `amd64|arm64`, `fail-fast: false`, 2G swap, logs into
     both registries (`CR_PAT`, `DOCKERHUB_USER`, `DOCKERHUB_PAT`), then
-    `./build-all.sh -V -s|-n -p linux/<arch> -t -<arch> <version>`. **arm64 runs on `ubuntu-24.04-arm`**
+    `./build-all.sh -V -p linux/<arch> -t -<arch> <version>`. **arm64 runs on `ubuntu-24.04-arm`**
     (free for public repos), not under QEMU — `include:` maps `arch` → `runner`.
   - `merge` — `docker buildx imagetools create` per tag from `build-all.sh -L`, combining
     `TAG-amd64` + `TAG-arm64` into `TAG`, once per registry so no blobs are copied between them.
@@ -257,7 +258,7 @@ Executable form: `verify-image.sh`. Keep the two in step.
 - PHP 8.6 (added 2026-11-25) is not `default` and has no sourceguardian (no `ixed.8.6.lin` loader yet,
   checked 2026-12-23) in `VERSION_TABLE`. Its xdebug is sury's `3.6.0~alpha1`. Re-check and drop these as
   upstream catches up.
-- PHP 5.6 builds only the non-slim chain (`5.6`, `-debug`), like 7.4. Its deltas, all
+- PHP 5.6 has no optional flavors besides `-debug` (7.4 also has chartdirector). Its deltas, all
   `(5\.6)` branches: no `decimal`/`http` packages, Composer pinned to the 2.2 LTS channel, no psalm /
   composer-require-checker, xdebug 2 `remote_*` settings in `add-debug.sh`.
 - `pdftk` is **not** pdftk-java (that pulled ~195MB of JRE): `/usr/local/bin/pdftk` is a PHP shim
@@ -278,10 +279,11 @@ convention in use). Dependabot branches exist for the deleted `unsupported/*` pu
 ignored. Since any non-`-l` build pushes public tags, confirm before running a publishing build.
 
 ## Do / Don't
-- DO put a full-only addition in `FULL_PACKAGES` / the `VARIANT = full` block of `build.sh`, nowhere else.
+- DO put a full-only addition in `add-full.sh`, nowhere else.
 - DO build locally (`-l -p linux/amd64`) and start the container to verify before pushing.
 - DON'T add a package without deciding whether it belongs in slim.
-- DON'T reorder builds in `build-all.sh` so a flavor precedes the tag it derives `FROM`.
+- DON'T reorder builds in `build-all.sh` so a flavor precedes the tag it derives `FROM`, or so anything comes
+  between slim and full (they would stop sharing layers).
 - DON'T commit new large vendored binaries without replacing the old ones and updating the matching glob/version.
 
 ## Agent skills

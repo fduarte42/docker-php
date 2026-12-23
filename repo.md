@@ -17,11 +17,13 @@ Maintainer-level detail (build internals, conventions, pitfalls) is in `CLAUDE.m
 
 ## Versions and tags
 
-Each PHP version comes in one or two **variants**:
+Each PHP version comes in two **variants**:
 
 - **Full Legacy** (`X.Y`): everything, including Chromium (for Puppeteer), wkhtmltopdf, pngquant and the
   MS core fonts.
 - **slim** (`X.Y-slim`): the same without the browser, PDF rendering and font packages.
+
+Full Legacy is built on top of slim, so a host that has both stores the common part once.
 
 Full Legacy will not be supported from PHP 8.7 on: the plain `8.7` tag will be the slim image, and there
 will be no `8.7-slim` tags. Versions up to 8.6 keep both.
@@ -35,8 +37,8 @@ will be no `8.7-slim` tags. Versions up to 8.6 keep both.
 
 | PHP | Variants | Flavors | Rebuilt |
 |---|---|---|---|
-| 5.6 | Full Legacy | debug | monthly |
-| 7.4 | Full Legacy | debug, chartdirector | monthly |
+| 5.6 | Full Legacy, slim | debug | monthly |
+| 7.4 | Full Legacy, slim | debug, chartdirector (Full Legacy only) | monthly |
 | 8.2 | Full Legacy, slim | debug, oci, sourceguardian, chartdirector (Full Legacy only) | monthly |
 | 8.3 | Full Legacy, slim | debug, oci, sourceguardian | weekly |
 | 8.4 | Full Legacy, slim | debug, oci, sourceguardian | weekly |
@@ -122,6 +124,6 @@ with a single `-p` platform.
 - **Monthly** (1st, 12:00 UTC): 5.6, 7.4, 8.2.
 - **Manual** (`workflow_dispatch`): `all`, `weekly`, `monthly`, or a list of versions.
 
-Each version/variant builds natively per architecture (arm64 on an arm64 runner), is verified with `-V`,
+Each version builds natively per architecture (arm64 on an arm64 runner), is verified with `-V`,
 and is pushed as `TAG-amd64` / `TAG-arm64`. A final `merge` job joins those into the multi-arch `TAG`.
 An image that fails verification never reaches its public tag.

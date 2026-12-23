@@ -36,17 +36,13 @@ function tag_args() {
   fi
 }
 
+# build_args [stage] - with a stage, only that one ignores the cache in a local build
 function build_args() {
   if [ "$LOCAL_BUILD" = true ]; then
-    echo "--load --pull --no-cache"
+    if [ -n "$1" ]; then echo "--load --pull --no-cache-filter $1"; else echo "--load --pull --no-cache"; fi
   else
     echo "--push --pull"
   fi
-}
-
-# the base Dockerfile builds either variant; --target and VARIANT must agree, so they come from here only
-function variant_args() {
-  echo "--target $1 --build-arg VARIANT=$1"
 }
 
 # build <tag> <dockerfile> [extra docker buildx args...]
@@ -64,11 +60,11 @@ function build() {
   # The base/slim images compile valkey_glide in a separate valkey-glide-builder stage. Cache just
   # that stage in the registry so an unchanged build-valkey-glide.sh does not recompile the rust
   # core on every run. Deliberately NOT a whole-image cache: that would freeze the build.sh apt
-  # layer and defeat the point of rebuilding weekly. The ref is shared by the slim and full
-  # jobs on purpose - the builder stage does not depend on the variant, so either may write it.
+  # layer and defeat the point of rebuilding weekly. Slim and full share the ref on purpose:
+  # the builder stage does not depend on the variant.
   local CACHE_ARGS="" VALKEY_ARGS=""
   if [ "$DOCKERFILE" = Dockerfile ]; then
-    # no default in the Dockerfile on purpose, like VARIANT - the table decides
+    # no default in the Dockerfile on purpose - the table decides
     VALKEY_ARGS="--build-arg VALKEY_GLIDE=$(has "$V" valkey-glide && echo yes || echo no)"
   fi
   if [ "$GITHUB_ACTIONS" = "true" ] && [ "$DOCKERFILE" = Dockerfile ]; then
@@ -84,7 +80,7 @@ function build() {
     CACHE_ARGS="--cache-from type=registry,ref=$CACHE_REF"
   fi
 
-  docker buildx build --platform $PLATFORMS $(build_args) $CACHE_ARGS $VALKEY_ARGS \
+  docker buildx build --platform $PLATFORMS $(build_args "$FRESH_STAGE") $CACHE_ARGS $VALKEY_ARGS \
     --build-arg BASE_IMAGENAME=$BASE_IMAGENAME \
     --build-arg PHP_VERSION="$V" \
     --build-arg TAG_SUFFIX="$TAG_SUFFIX" \
@@ -134,8 +130,7 @@ while getopts "p:t:slnLMVh" opt; do
       echo "  -n              Skip slim versions"
       echo "  -l              Local build only (do not push)"
       echo "  -L              List the tags that would be built (unsuffixed) and exit"
-      echo "  -M              Print the CI job matrix as JSON ([{php_version, variant}], only"
-      echo "                  combinations that build something) and exit"
+      echo "  -M              Print the versions as a JSON list for the CI job matrix and exit"
       echo "  -V              Run verify-image.sh on every tag right after building it (stops on"
       echo "                  the first failure; the platform must be this host's architecture)"
       echo "  -h              Show this help message"
@@ -177,26 +172,27 @@ done
 
 # stdout only, like -L: the CI prepare job feeds this straight into its build/merge matrix
 if [ "$MATRIX_ONLY" = true ]; then
-  SEP=""
-  printf '['
-  for V in $VERSIONS; do
-    if [ "$BUILD_SLIM" = true ] && has "$V" slim; then
-      printf '%s{"php_version":"%s","variant":"slim"}' "$SEP" "$V"; SEP=,
-    fi
-    if [ "$BUILD_NONE_SLIM" = true ]; then
-      printf '%s{"php_version":"%s","variant":"full"}' "$SEP" "$V"; SEP=,
-    fi
-  done
-  printf ']\n'
+  printf '["%s"]\n' "$(echo $VERSIONS | sed 's/ /","/g')"
   exit 0
 fi
 
 cd build
 
 for V in $VERSIONS; do
+    # The bases come first, full right after slim: full is slim plus one layer (stage "full" is FROM slim), and
+    # building it while slim is still in the builder's cache is what makes the two share their layers.
+    FRESH_STAGE=""
     if [ "$BUILD_SLIM" = true ] && has "$V" slim; then
-      # slim version
-      build "$V-slim"                     Dockerfile $(variant_args slim)
+      build "$V-slim"                     Dockerfile --target slim
+      # -l ignores the cache; for full, that must not rebuild the slim stage from a moment ago
+      FRESH_STAGE=full
+    fi
+    if [ "$BUILD_NONE_SLIM" = true ]; then
+      build "$V"                          Dockerfile --target full
+    fi
+    FRESH_STAGE=""
+
+    if [ "$BUILD_SLIM" = true ] && has "$V" slim; then
       build "$V-slim-debug"               Dockerfile-debug --build-arg FLAVOR="-slim"
 
       if has "$V" oci; then
@@ -217,8 +213,6 @@ for V in $VERSIONS; do
     fi
 
     if [ "$BUILD_NONE_SLIM" = true ]; then
-      # normal version
-      build "$V"                            Dockerfile $(variant_args full)
       build "$V-debug"                      Dockerfile-debug
 
       if has "$V" oci; then

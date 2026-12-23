@@ -6,8 +6,8 @@
 # Package differences between versions are not in here - they stay next to their apt-get in build.sh.
 #         default  slim  oci  sourceguardian  chartdirector  valkey-glide
 VERSION_TABLE="
-5.6       -        -     -    -               -              -
-7.4       -        -     -    -               yes            -
+5.6       -        yes   -    -               -              -
+7.4       -        yes   -    -               yes            -
 8.2       yes      yes   yes  yes             yes            yes
 8.3       yes      yes   yes  yes             -              yes
 8.4       yes      yes   yes  yes             -              yes

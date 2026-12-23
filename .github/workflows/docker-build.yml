@@ -17,13 +17,12 @@ on:
 
 jobs:
   # Turns the schedule or dispatch input into the job matrix, so a single version can be tested
-  # without running the whole fan-out. build-all.sh -M decides which (version, variant) pairs exist,
-  # so no job is scheduled that builds nothing (5.6 and 7.4 have no slim variant), and an unknown
-  # version fails here instead of later.
+  # without running the whole fan-out. build-all.sh -M rejects an unknown version, so it fails here
+  # instead of later.
   prepare:
     runs-on: ubuntu-latest
     outputs:
-      jobs: ${{ steps.matrix.outputs.jobs }}
+      versions: ${{ steps.matrix.outputs.versions }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -51,20 +50,21 @@ jobs:
             monthly) IN="$MONTHLY" ;;
           esac
 
-          JOBS=$(./build-all.sh -M $IN)
-          echo "jobs=$JOBS" >> "$GITHUB_OUTPUT"
-          echo "Jobs: $JOBS"
+          VERSIONS=$(./build-all.sh -M $IN)
+          echo "versions=$VERSIONS" >> "$GITHUB_OUTPUT"
+          echo "Versions: $VERSIONS"
 
-  # One job per (version, variant, arch). arm64 runs on a native arm runner instead of under QEMU,
+  # One job per (version, arch). Slim and full are in the same job because full is built on top of slim:
+  # only a shared builder gives both the same layers. arm64 runs on a native arm runner instead of under QEMU,
   # so each job builds a single platform into an arch-suffixed tag; the merge job stitches them.
   build:
     needs: prepare
-    name: build ${{ matrix.job.php_version }} ${{ matrix.job.variant }} ${{ matrix.arch }}
+    name: build ${{ matrix.php_version }} ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        job: ${{ fromJSON(needs.prepare.outputs.jobs) }}
+        php_version: ${{ fromJSON(needs.prepare.outputs.versions) }}
         arch: [ "amd64", "arm64" ]
         include:
           - arch: amd64
@@ -107,28 +107,26 @@ jobs:
 
       - name: Build and push Docker image
         env:
-          PHPV: ${{ matrix.job.php_version }}
-          VARIANT: ${{ matrix.job.variant }}
+          PHPV: ${{ matrix.php_version }}
           ARCH: ${{ matrix.arch }}
         run: |
-          if [ "$VARIANT" = "slim" ]; then FLAG=-s; else FLAG=-n; fi
           # -V runs verify-image.sh on every tag as it is pushed; a failure fails the job, so merge never
           # moves the public tag. Each runner is native to its arch, so both arches get verified.
-          ./build-all.sh -V "$FLAG" -p "linux/$ARCH" -t "-$ARCH" "$PHPV"
+          ./build-all.sh -V -p "linux/$ARCH" -t "-$ARCH" "$PHPV"
 
   # Combines ...:TAG-amd64 and ...:TAG-arm64 into the real multi-arch ...:TAG. The tag list comes
   # from build-all.sh -L so the flavor matrix is not duplicated here.
   merge:
     needs: [ prepare, build ]
-    name: merge ${{ matrix.job.php_version }} ${{ matrix.job.variant }}
+    name: merge ${{ matrix.php_version }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      # Docker Hub rate-limits manifest requests. All 10 of these running at once issued ~240 HEADs
+      # Docker Hub rate-limits manifest requests. All of these running at once issued ~240 HEADs
       # in under a minute and got 429s (run 33758431135); GHCR handled the same load fine.
       max-parallel: 2
       matrix:
-        job: ${{ fromJSON(needs.prepare.outputs.jobs) }}
+        php_version: ${{ fromJSON(needs.prepare.outputs.versions) }}
 
     steps:
       - name: Checkout repository
@@ -152,14 +150,12 @@ jobs:
 
       - name: Merge per-arch tags into multi-arch manifests
         env:
-          PHPV: ${{ matrix.job.php_version }}
-          VARIANT: ${{ matrix.job.variant }}
+          PHPV: ${{ matrix.php_version }}
         run: |
-          if [ "$VARIANT" = "slim" ]; then FLAG=-s; else FLAG=-n; fi
-          TAGS=$(./build-all.sh -L "$FLAG" "$PHPV")
+          TAGS=$(./build-all.sh -L "$PHPV")
 
           if [ -z "$TAGS" ]; then
-            echo "No tags for $PHPV / $VARIANT - nothing to merge"
+            echo "No tags for $PHPV - nothing to merge"
             exit 0
           fi
 

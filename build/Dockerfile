@@ -8,18 +8,15 @@ ARG TAG_SUFFIX=""
 FROM debian:trixie-slim AS valkey-glide-builder
 ARG TARGETARCH
 ARG PHP_VERSION
-# yes|no from the version table in build-all.sh; no default on purpose, like VARIANT below
+# yes|no from the version table in build-all.sh; no default on purpose
 ARG VALKEY_GLIDE
 ENV DEBIAN_FRONTEND=noninteractive
 COPY build-valkey-glide.sh /build-valkey-glide.sh
 RUN bash /build-valkey-glide.sh
 
-# shared by both variants; VARIANT (full|slim) has no default on purpose - build.sh rejects anything else.
-# build-all.sh passes it together with the matching --target (see variant_args).
-FROM debian:trixie-slim AS image
+FROM debian:trixie-slim AS slim
 ARG TARGETARCH
 ARG PHP_VERSION
-ARG VARIANT
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -46,11 +43,10 @@ COPY scripts/php-fpm-reload.sh /usr/local/bin/php-fpm-reload.sh
 RUN chmod 755 /usr/local/bin/php-fpm-reload.sh
 
 # build
-# the valkey_glide .so and the wkhtmltox debs are bind-mounted rather than COPYed: a COPY would leave
-# its files in a layer behind even though build.sh only installs from them. Both mounts are read-only.
+# the valkey_glide .so is bind-mounted (read-only) rather than COPYed: a COPY would leave it in a layer
+# behind even though build.sh only installs from it.
 COPY build.sh /build.sh
 RUN --mount=type=bind,from=valkey-glide-builder,source=/out,target=/tmp/valkey-glide \
-    --mount=type=bind,source=packages,target=/tmp/packages \
     bash /build.sh && rm /build.sh
 
 # post-build
@@ -73,9 +69,12 @@ EXPOSE 80
 ENTRYPOINT ["/usr/local/bin/docker-php-entrypoint"]
 CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
 
-FROM image AS full
-# add puppeteer config - chromium is a full-only package
+# full = slim plus one layer. When both are built by the same builder the slim layers are cached and therefore
+# identical, so registries and hosts store them once.
+FROM slim AS full
+ARG TARGETARCH
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
-
-FROM image AS slim
+RUN --mount=type=bind,source=packages,target=/tmp/packages \
+    --mount=type=bind,source=add-full.sh,target=/tmp/add-full.sh \
+    bash /tmp/add-full.sh

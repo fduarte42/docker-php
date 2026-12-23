@@ -1,22 +1,9 @@
 #!/usr/bin/env bash
+# the slim image; the full variant is built on top of it by add-full.sh
 set -e
 
 export DEBIAN_FRONTEND=noninteractive
 export TERM=linux
-
-# full = everything; slim = the same image minus the packages in FULL_PACKAGES and the wkhtmltox deb
-case "$VARIANT" in
-  full)
-    FULL_PACKAGES=(chromium pngquant ttf-mscorefonts-installer xfonts-base xfonts-75dpi)
-    ;;
-  slim)
-    FULL_PACKAGES=()
-    ;;
-  *)
-    echo "VARIANT must be full or slim, got '${VARIANT}'" >&2
-    exit 1
-    ;;
-esac
 
 # init packages
 sed -i 's/^Components: main$/& contrib/' /etc/apt/sources.list.d/debian.sources
@@ -46,10 +33,6 @@ echo "deb [signed-by=/usr/share/keyrings/yarn.gpg] https://dl.yarnpkg.com/debian
 
 apt-get update
 apt-get upgrade -y
-
-# harmless for slim, which never installs the package
-echo ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula \
-    select true | debconf-set-selections
 
 apt-get install -y --no-install-recommends \
   acl \
@@ -105,15 +88,7 @@ apt-get install -y --no-install-recommends \
   supervisor \
   unzip \
   wget \
-  yarn \
-  "${FULL_PACKAGES[@]}"
-
-if [ "$VARIANT" = full ]; then
-  # wkhtmltopdf with patched qt, bind-mounted read-only at /tmp/packages by the Dockerfile.
-  # Its font dependencies (xfonts-*) come from FULL_PACKAGES above. The deb installs straight
-  # into /usr/local/bin (wkhtmltopdf + wkhtmltoimage), so no symlink is needed.
-  dpkg -i /tmp/packages/wkhtmltox_*_${TARGETARCH}.deb
-fi
+  yarn
 
 # no decimal package for 5.6
 if [[ ! $PHP_VERSION =~ (5\.6) ]]; then
