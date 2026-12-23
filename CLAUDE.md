@@ -135,6 +135,8 @@ next to their `apt-get` on purpose, not in the table), and adding it to `WEEKLY`
   up by itself (a flavor's label/colour is in `FLAVORS` in the page). Hand-kept: the headline's version range,
   the `MONTHLY` list, and the prose, which follows `repo.md`. `.github/workflows/pages.yml` deploys it on
   pushes to `master` that touch the site, `build-all.sh` or `versions.sh`. Not in `docs/`: that holds agent docs.
+- `Readme.md` — short summary for GitHub; `.github/workflows/dockerhub-description.yml` copies it to the Docker Hub
+  overview on every change (the short description is in the workflow). Needs `DOCKERHUB_PAT` with Read, Write, Delete.
 - `repo.md` — the overview for people: versions/variants/flavors table, what is in the image, how to run
   it (consumer-facing side of the runtime contract), build and CI in brief. Keep it, `site/index.html` and `site/docs.html` in step when the
   version table, schedules or contract change; internals belong here, not there.
