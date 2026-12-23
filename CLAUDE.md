@@ -26,6 +26,7 @@ Published to `ghcr.io/fduarte42/docker-php` and `docker.io/fduarte42/docker-php`
 ./build-all.sh -l -V -p linux/amd64 -s 8.4    # build locally and verify every tag right after it is built
 ./verify-image.sh fduarte42/docker-php:8.4-slim 8.4-slim   # check one image against the runtime contract
 ./build-all.sh -p linux/arm64 -t -arm64 8.4   # single arch into ...:8.4-arm64 etc (what CI does)
+./build-site.sh && python3 -m http.server -d _site 8000   # preview the GitHub Pages site
 ```
 - No argument ⇒ the versions marked `default` in `VERSION_TABLE` (`8.2 8.3 8.4 8.5`; **not** 5.6/7.4, which
   CI does build). A version not in the table is rejected.
@@ -106,7 +107,7 @@ next to their `apt-get` on purpose, not in the table), and adding it to `WEEKLY`
   needs it — `packages/` at `/tmp/packages` for `build.sh`, `driver/oracle/` or `extension/` at
   `/tmp/vendor` for the flavor scripts. Scripts pick the file by exact name per `$TARGETARCH` (versions
   included in `add-oci.sh`) — replacing one means updating that script too, and must not try to delete it.
-- `.github/workflows/docker-build.yml` — the only workflow. Two crons: weekly (Thu 00:00 UTC) builds the
+- `.github/workflows/docker-build.yml` — the only workflow that builds images. Two crons: weekly (Thu 00:00 UTC) builds the
   `WEEKLY` set **8.3, 8.4, 8.5, 8.6**; monthly (1st, 12:00 UTC) builds the `MONTHLY` set **5.6, 7.4, 8.2**. Both
   lists live in the `prepare` step; the cron strings there must match the `on.schedule` entries exactly
   (an unmatched schedule fails `prepare` rather than building nothing). `run-name` shows weekly / monthly /
@@ -127,8 +128,14 @@ next to their `apt-get` on purpose, not in the table), and adding it to `WEEKLY`
   per-process timeout — `8.3-slim`/`8.5-slim` failed on it flakily (run `33710365591`). Native arm64
   removes both problems. Byproducts now public in both registries: per-arch `…-amd64`/`…-arm64` tags
   and `cache-valkey-glide-<version>-<arch>`. Nothing consumes them; they are safe to prune.
+- `site/` — the GitHub Pages site: one static `index.html` (tag picker + consumer docs) and a self-hosted font
+  (no Google Fonts request). `build-site.sh` copies it to `_site/` (gitignored) and writes `tags.txt` from
+  `build-all.sh -L`; the picker and the version table are built from that file, so a new version or flavor shows
+  up by itself (a flavor's label/colour is in `FLAVORS` in the page). Hand-kept: the headline's version range,
+  the `MONTHLY` list, and the prose, which follows `repo.md`. `.github/workflows/pages.yml` deploys it on
+  pushes to `master` that touch the site, `build-all.sh` or `versions.sh`. Not in `docs/`: that holds agent docs.
 - `repo.md` — the overview for people: versions/variants/flavors table, what is in the image, how to run
-  it (consumer-facing side of the runtime contract), build and CI in brief. Keep it in step when the
+  it (consumer-facing side of the runtime contract), build and CI in brief. Keep it and `site/index.html` in step when the
   version table, schedules or contract change; internals belong here, not there.
 
 ## Runtime contract of the images (don't break these for consumers)

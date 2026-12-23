@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>docker-php: PHP-FPM and Apache images</title>
+<meta name="description" content="Multi-arch PHP-FPM + Apache container images for PHP 5.6 to 8.6, with optional xdebug, Oracle oci8, SourceGuardian and ChartDirector.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23b5432e' d='M1 2h14v3.5H1z'/%3E%3Cpath fill='%23e0a526' d='M1 6.3h14v3.5H1z'/%3E%3Cpath fill='%231f5f99' d='M1 10.6h14v3.5H1z'/%3E%3C/svg%3E">
+<style>
+@font-face {
+  font-family: Archivo;
+  src: url(archivo.woff2) format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+:root {
+  --ink: #12263f;
+  --soft: #4b5f78;
+  --sky: #d5e4ee;
+  --paper: #fff;
+  --line: #b9cad8;
+  --blue: #1f5f99;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font: 1.0625rem/1.55 Archivo, system-ui, sans-serif;
+}
+a { color: var(--blue); text-underline-offset: .15em; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
+.wrap { max-width: 70rem; margin: 0 auto; padding: 0 1.5rem; }
+
+/* Picker */
+.yard { background: var(--sky); padding: 1.5rem 0 3.5rem; }
+.top { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; }
+.top strong { font-weight: 700; }
+.top nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.top a { color: var(--ink); }
+h1 {
+  margin: 3rem 0 .5rem;
+  max-width: 22ch;
+  font-size: clamp(2.2rem, 5.5vw, 3.9rem);
+  font-stretch: 72%;
+  font-weight: 750;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.lead { max-width: 58ch; margin: 0 0 2.5rem; font-size: 1.15rem; }
+.picker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2.5rem 3.5rem; align-items: end; }
+fieldset { border: 0; margin: 0 0 1.4rem; padding: 0; min-width: 0; }
+fieldset:last-of-type { margin-bottom: 0; }
+legend { padding: 0; margin-bottom: .45rem; font-weight: 650; }
+.opts { display: flex; flex-wrap: wrap; gap: .4rem; }
+.opts label { position: relative; cursor: pointer; }
+.opts input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.opts span {
+  display: block;
+  padding: .45rem .85rem;
+  background: var(--paper);
+  border: 2px solid transparent;
+  font-weight: 550;
+}
+.opts label:hover span { border-color: var(--ink); }
+.opts input:checked + span { background: var(--ink); color: #fff; }
+.opts input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.opts input:disabled { cursor: not-allowed; }
+.opts input:disabled + span { background: none; border: 2px dashed #8ca3b6; color: var(--soft); }
+.note { min-height: 1.55em; margin: .6rem 0 0; color: var(--ink); font-size: .95rem; }
+
+.stack { list-style: none; margin: 0; padding: 0; border-bottom: 6px solid var(--ink); }
+.box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4.6rem;
+  padding: .5rem 1.1rem;
+  margin-top: 3px;
+  color: #fff;
+  background-color: var(--c);
+  background-image: repeating-linear-gradient(90deg, #0000 0 10px, #0002 10px 13px, #0000 13px 20px, #fff1 20px 22px);
+  border: solid #0003;
+  border-width: 5px 7px;
+}
+.box b { font-size: 1.9rem; font-stretch: 68%; font-weight: 750; line-height: 1; white-space: nowrap; }
+.box small { max-width: 24ch; text-align: right; font-size: .9rem; line-height: 1.25; font-weight: 550; }
+.box.dark { color: var(--ink); }
+.box.new { animation: lower .32s cubic-bezier(.2, .8, .3, 1); }
+@keyframes lower { from { transform: translateY(-2.5rem); opacity: 0; } }
+
+.result { margin-top: 2.5rem; background: var(--ink); color: #fff; padding: 1.4rem 1.5rem 1.5rem; }
+.ref { display: block; font: 750 clamp(1.25rem, 3.4vw, 2.3rem)/1.15 Archivo, sans-serif; font-stretch: 72%; overflow-wrap: anywhere; }
+.bar { display: flex; flex-wrap: wrap; gap: .75rem 2rem; align-items: center; margin: 1.1rem 0 .8rem; }
+.bar fieldset { margin: 0; }
+.bar .opts span { background: #ffffff1f; padding: .3rem .7rem; }
+.bar .opts input:checked + span { background: #fff; color: var(--ink); }
+.bar .opts label:hover span { border-color: #fff; }
+.result :focus-visible, .bar .opts input:focus-visible + span { outline-color: #e0a526; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+pre { margin: 0; overflow-x: auto; font: .92rem/1.6 var(--mono); }
+.result pre { padding: .9rem 0; }
+button {
+  font: 650 1rem Archivo, sans-serif;
+  color: var(--ink);
+  background: #e0a526;
+  border: 0;
+  padding: .6rem 1.1rem;
+  cursor: pointer;
+}
+button:hover { background: #f0ba42; }
+
+/* Reference */
+main section { padding: 3.5rem 0 0; }
+main section:last-child { padding-bottom: 4.5rem; }
+h2 { margin: 0 0 1rem; font-size: 2rem; font-stretch: 76%; font-weight: 720; line-height: 1.1; }
+p, dd { max-width: 68ch; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: .65rem 1.5rem .65rem 0; border-bottom: 1px solid var(--line); }
+thead th { border-bottom: 2px solid var(--ink); }
+.facts { display: grid; grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr); gap: 0 2rem; margin: 0; }
+.facts dt, .facts dd { margin: 0; padding: .7rem 0; }
+.facts dt { font-weight: 650; }
+.facts dd { border-bottom: 1px solid var(--line); max-width: none; }
+.facts dt { border-bottom: 1px solid var(--line); margin-right: -2rem; }
+footer { background: var(--sky); padding: 1.75rem 0; }
+footer p { margin: 0; }
+
+@media (max-width: 50rem) {
+  .picker { grid-template-columns: minmax(0, 1fr); }
+  h1 { margin-top: 2rem; }
+  th, td { padding-right: .7rem; font-size: .95rem; }
+  th:last-child, td:last-child { padding-right: 0; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts dt { border: 0; margin: 0; padding-bottom: 0; }
+  .facts dd { padding-top: .15rem; }
+}
+@media (prefers-reduced-motion: reduce) { .box.new { animation: none; } }
+</style>
+</head>
+<body>
+<header class="yard">
+  <div class="wrap">
+    <div class="top">
+      <strong>fduarte42/docker-php</strong>
+      <nav aria-label="Links">
+        <a href="https://github.com/fduarte42/docker-php">GitHub</a>
+        <a href="https://github.com/fduarte42/docker-php/pkgs/container/docker-php">GHCR</a>
+        <a href="https://hub.docker.com/r/fduarte42/docker-php">Docker Hub</a>
+      </nav>
+    </div>
+    <h1>PHP-FPM and Apache in one image, from PHP 5.6 to 8.6</h1>
+    <p class="lead">Built for amd64 and arm64 with the usual extensions, Composer and Node.js included. Pick what your project needs to get its tag.</p>
+
+    <noscript><p>The tag picker needs JavaScript. All tags are listed in <a href="tags.txt">tags.txt</a>.</p></noscript>
+    <p id="failed" hidden>The tag list did not load. Reload the page, or see the <a href="https://github.com/fduarte42/docker-php/pkgs/container/docker-php">tags on GHCR</a>.</p>
+
+    <form id="picker" hidden>
+      <div class="picker">
+        <div>
+          <fieldset><legend>PHP version</legend><div class="opts" id="versions"></div></fieldset>
+          <fieldset><legend>Variant</legend><div class="opts" id="variants"></div>
+            <p class="note">Full Legacy will not be supported from PHP 8.7 on. The plain <code>8.7</code> tag will be the slim image.</p></fieldset>
+          <fieldset><legend>Add-ons</legend><div class="opts" id="flavors"></div>
+            <p class="note" id="note" role="status"></p></fieldset>
+        </div>
+        <ul class="stack" id="stack" aria-label="Layers of the selected image"></ul>
+      </div>
+      <div class="result">
+        <output class="ref" id="ref"></output>
+        <div class="bar">
+          <fieldset><legend class="sr">Registry</legend><div class="opts" id="registries"></div></fieldset>
+          <fieldset><legend class="sr">Show as</legend><div class="opts" id="formats"></div></fieldset>
+        </div>
+        <pre tabindex="0" aria-label="Snippet"><code id="snippet"></code></pre>
+        <button type="button" id="copy">Copy snippet</button>
+      </div>
+    </form>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>Which versions get what</h2>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">PHP</th><th scope="col">Variants</th><th scope="col">Add-ons</th><th scope="col">Rebuilt</th></tr></thead>
+      <tbody id="matrix"></tbody>
+    </table></div>
+    <p>Weekly builds start on Thursday at 00:00 UTC, monthly builds on the 1st at 12:00 UTC. Each image is started and checked before its public tag moves. The complete list is in <a href="tags.txt">tags.txt</a>.</p>
+  </section>
+
+  <section>
+    <h2>What is inside</h2>
+    <dl class="facts">
+      <dt>Base</dt><dd>Debian trixie-slim, PHP from packages.sury.org, Apache in front of PHP-FPM. supervisord runs Apache, PHP-FPM, cron and rsyslog.</dd>
+      <dt>Extensions</dt><dd>apcu, bcmath, bz2, curl, gd, igbinary, imagick, imap, intl, ldap, mbstring, memcached, msgpack, mysqli, opcache, pdo_mysql, pdo_pgsql, pdo_sqlite, pgsql, raphf, redis, soap, sqlite3, ssh2, xml, xsl, zip</dd>
+      <dt>By version</dt><dd>decimal and http from 7.4, valkey_glide from 8.2, apc and propro on 5.6 and 7.4</dd>
+      <dt>Tools</dt><dd>Composer, phpcs, psalm and composer-require-checker (the last two not on 5.6), Node.js 24, Yarn</dd>
+      <dt>Media and PDF</dt><dd>ffmpeg, ImageMagick with SVG, AVIF and HEIC, and a pdftk-compatible command built on qpdf</dd>
+      <dt>Only in Full Legacy</dt><dd>Chromium for Puppeteer, wkhtmltopdf, pngquant, Microsoft core fonts</dd>
+      <dt>Time and locale</dt><dd>Europe/Berlin for the system and PHP. Locales: en_US, en_GB, fr_FR, es_ES, pt_PT, de_DE</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Configure a container</h2>
+    <dl class="facts">
+      <dt>Your code</dt><dd>Mount it at <code>/var/www/html</code>. Apache listens on port 80.</dd>
+      <dt>Document root</dt><dd><code>-e DOCUMENT_ROOT=/public</code> serves <code>/var/www/html/public</code>. The default is <code>/</code>.</dd>
+      <dt>PHP settings</dt><dd>Mount an ini file at <code>/usr/local/etc/php/conf.d/zzz-custom.ini</code>. The CLI and FPM both load it last.</dd>
+      <dt>File ownership</dt><dd><code>-e WWW_DATA_UID=$(id -u) -e WWW_DATA_GID=$(id -g)</code> gives <code>www-data</code> your ids, so files written to mounts belong to you.</dd>
+      <dt>Cron</dt><dd>Mount a crontab at <code>/tmp/crontab</code>. Jobs run as <code>www-data</code> and see the container's environment.</dd>
+      <dt>SSH</dt><dd>Mount a <code>/ssh</code> directory with your <code>id_*</code> keys, or set <code>SSH_AUTH_PORT</code> to forward an agent.</dd>
+      <dt>GPG</dt><dd>Mount <code>/gnupg</code> with <code>gpg-key.asc</code>, <code>gpg-secret-key.asc</code> and <code>trust.txt</code>.</dd>
+      <dt>Reloading</dt><dd><code>www-data</code> can run <code>sudo /etc/init.d/apache2 reload</code> and <code>sudo /usr/local/bin/php-fpm-reload.sh</code>.</dd>
+    </dl>
+  </section>
+</main>
+
+<footer><div class="wrap"><p>Something missing or broken? <a href="https://github.com/fduarte42/docker-php/issues">Open an issue on GitHub</a>.</p></div></footer>
+
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const FLAVORS = {
+    oci: ['Oracle', 'Instant Client and oci8', '#b5432e'],
+    sourceguardian: ['SourceGuardian', 'Loader for encoded files', '#2c6e57'],
+    chartdirector: ['ChartDirector', 'Chart library extension', '#6a4a86'],
+    debug: ['Xdebug', 'display_errors is on', '#e0a526', true],
+  };
+  const VARIANTS = {
+    full: ['Full Legacy', 'With Chromium, wkhtmltopdf and MS fonts', '#3a7ca5'],
+    slim: ['Slim', 'No browser, PDF rendering or MS fonts', '#3a7ca5'],
+  };
+  const REGISTRIES = { 'ghcr.io': 'GHCR', 'docker.io': 'Docker Hub' };
+  // Mirrors MONTHLY in .github/workflows/docker-build.yml; everything else is weekly
+  const MONTHLY = ['5.6', '7.4', '8.2'];
+
+  // From 8.7 on there is no full variant: the plain tag is the slim image
+  const slimOnly = version => version.localeCompare('8.7', 'en', { numeric: true }) >= 0;
+
+  // tags.txt is written by build-site.sh from build-all.sh -L
+  let tags;
+  try {
+    const res = await fetch('tags.txt');
+    if (!res.ok) throw new Error(res.status);
+    tags = (await res.text()).trim().split('\n').map(name => {
+      const [version, ...rest] = name.split('-');
+      return { name, version, variant: rest.includes('slim') || slimOnly(version) ? 'slim' : 'full', flavors: rest.filter(p => p !== 'slim') };
+    });
+  } catch (e) {
+    $('failed').hidden = false;
+    return;
+  }
+
+  const versions = [...new Set(tags.map(t => t.version))]
+    .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+  const state = {
+    version: versions.includes('8.4') ? '8.4' : versions[0],
+    variant: 'full', flavors: [], registry: 'ghcr.io', format: 'run',
+  };
+
+  const label = f => FLAVORS[f]?.[0] ?? f;
+  const built = (version, variant) => tags.filter(t => t.version === version && t.variant === variant);
+  const find = flavors => built(state.version, state.variant)
+    .find(t => t.flavors.length === flavors.length && flavors.every(f => t.flavors.includes(f)));
+  const variantsOf = v => Object.keys(VARIANTS).filter(x => built(v, x).length);
+
+  // Falls back to the published tag that keeps the most of the selected add-ons, `keep` always included
+  function settle(keep) {
+    const best = built(state.version, state.variant)
+      .filter(t => t.flavors.every(f => state.flavors.includes(f)) && (!keep || t.flavors.includes(keep)))
+      .sort((a, b) => b.flavors.length - a.flavors.length)[0];
+    const dropped = state.flavors.filter(f => !best.flavors.includes(f)).map(label);
+    state.flavors = [...best.flavors];
+    return dropped;
+  }
+
+  function options(box, type, name, items, onChange) {
+    $(box).replaceChildren(...items.map(([value, text]) => {
+      const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
+      Object.assign(i, { type, name, value });
+      s.textContent = text;
+      i.addEventListener('change', () => onChange(value, i.checked));
+      l.append(i, s);
+      return l;
+    }));
+  }
+
+  const FORMATS = {
+    run: ['docker run', ref => `docker run -d -p 8080:80 -v "$PWD":/var/www/html ${ref}`],
+    compose: ['Compose', ref => `services:\n  web:\n    image: ${ref}\n    ports:\n      - "8080:80"\n    volumes:\n      - ./:/var/www/html`],
+    file: ['Dockerfile', ref => `FROM ${ref}\nCOPY --chown=www-data:www-data . /var/www/html`],
+  };
+
+  let shown = null;
+  function render(note = '') {
+    const available = built(state.version, state.variant);
+    const checked = { version: [state.version], variant: [state.variant], flavor: state.flavors, registry: [state.registry], format: [state.format] };
+    for (const i of $('picker').querySelectorAll('input')) {
+      i.checked = checked[i.name].includes(i.value);
+      if (i.name === 'variant') i.disabled = !built(state.version, i.value).length;
+      if (i.name === 'flavor') i.disabled = !available.some(t => t.flavors.includes(i.value));
+    }
+    const tag = find(state.flavors);
+    const ref = `${state.registry}/fduarte42/docker-php:${tag.name}`;
+    $('ref').textContent = ref;
+    $('snippet').textContent = FORMATS[state.format][1](ref);
+    $('note').textContent = note;
+
+    const layers = [
+      [`PHP ${state.version}`, 'PHP-FPM and Apache on Debian trixie', '#1c4469'],
+      VARIANTS[state.variant],
+      ...tag.flavors.map(f => FLAVORS[f] ?? [f, '', '#4b5f78']),
+    ];
+    $('stack').replaceChildren(...layers.map(([name, text, color, dark]) => {
+      const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('small');
+      li.className = 'box' + (dark ? ' dark' : '') + (shown && !shown.includes(name) ? ' new' : '');
+      li.style.setProperty('--c', color);
+      b.textContent = name; s.textContent = text;
+      li.append(b, s);
+      return li;
+    }).reverse());
+    shown = layers.map(l => l[0]);
+  }
+
+  function rebase() {
+    const dropped = settle();
+    render(dropped.length ? `Removed ${dropped.join(' and ')}: not available for PHP ${state.version} ${VARIANTS[state.variant][0]}.` : '');
+  }
+
+  options('versions', 'radio', 'version', versions.map(v => [v, v]), v => {
+    state.version = v;
+    const has = variantsOf(v);
+    if (!has.includes(state.variant)) state.variant = has[0];
+    rebase();
+  });
+  options('variants', 'radio', 'variant', Object.entries(VARIANTS).map(([k, v]) => [k, v[0]]), v => { state.variant = v; rebase(); });
+  const flavors = [...new Set([...Object.keys(FLAVORS), ...tags.flatMap(t => t.flavors)])];
+  options('flavors', 'checkbox', 'flavor', flavors.map(f => [f, label(f)]), (f, on) => {
+    state.flavors = on ? [...state.flavors, f] : state.flavors.filter(x => x !== f);
+    const dropped = settle(on ? f : undefined);
+    render(dropped.length ? `Removed ${dropped.join(' and ')}: no image combines ${dropped.length > 1 ? 'them' : 'it'} with this selection.` : '');
+  });
+  options('registries', 'radio', 'registry', Object.entries(REGISTRIES), r => { state.registry = r; render(); });
+  options('formats', 'radio', 'format', Object.entries(FORMATS).map(([k, v]) => [k, v[0]]), f => { state.format = f; render(); });
+
+  $('copy').addEventListener('click', async () => {
+    let text = 'Copied';
+    try { await navigator.clipboard.writeText($('snippet').textContent); }
+    catch { getSelection().selectAllChildren($('snippet')); text = 'Selected, press Ctrl/Cmd+C'; }
+    $('copy').textContent = text;
+    setTimeout(() => { $('copy').textContent = 'Copy snippet'; }, 2000);
+  });
+
+  $('matrix').replaceChildren(...versions.map(v => {
+    const tr = document.createElement('tr'), mine = tags.filter(t => t.version === v), vs = variantsOf(v);
+    const extras = flavors.filter(f => mine.some(t => t.flavors.includes(f))).map(f => {
+      const only = vs.filter(x => built(v, x).some(t => t.flavors.includes(f)));
+      return label(f) + (only.length < vs.length ? ` (${VARIANTS[only[0]][0]} only)` : '');
+    });
+    for (const text of [v, vs.map(x => VARIANTS[x][0]).join(', '), extras.join(', '), MONTHLY.includes(v) ? 'monthly' : 'weekly']) {
+      const cell = document.createElement(tr.children.length ? 'td' : 'th');
+      if (!tr.children.length) cell.scope = 'row';
+      cell.textContent = text;
+      tr.append(cell);
+    }
+    return tr;
+  }));
+
+  render();
+  $('picker').hidden = false;
+})();
+</script>
+</body>
+</html>

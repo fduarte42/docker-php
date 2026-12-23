@@ -18,9 +18,12 @@ Maintainer-level detail (build internals, conventions, pitfalls) is in `CLAUDE.m
 
 Each PHP version comes in one or two **variants**:
 
-- **full** (`X.Y`): everything, including Chromium (for Puppeteer), wkhtmltopdf, pngquant and the
+- **Full Legacy** (`X.Y`): everything, including Chromium (for Puppeteer), wkhtmltopdf, pngquant and the
   MS core fonts.
-- **slim** (`X.Y-slim`): full without the browser, PDF rendering and font packages.
+- **slim** (`X.Y-slim`): the same without the browser, PDF rendering and font packages.
+
+Full Legacy will not be supported from PHP 8.7 on: the plain `8.7` tag will be the slim image, and there
+will be no `8.7-slim` tags. Versions up to 8.6 keep both.
 
 **Flavors** are layered on top of a variant and can stack:
 
@@ -31,13 +34,13 @@ Each PHP version comes in one or two **variants**:
 
 | PHP | Variants | Flavors | Rebuilt |
 |---|---|---|---|
-| 5.6 | full | debug | monthly |
-| 7.4 | full | debug, chartdirector | monthly |
-| 8.2 | full, slim | debug, oci, sourceguardian, chartdirector (full only) | monthly |
-| 8.3 | full, slim | debug, oci, sourceguardian | weekly |
-| 8.4 | full, slim | debug, oci, sourceguardian | weekly |
-| 8.5 | full, slim | debug, oci, sourceguardian | weekly |
-| 8.6 | full, slim | debug, oci | weekly |
+| 5.6 | Full Legacy | debug | monthly |
+| 7.4 | Full Legacy | debug, chartdirector | monthly |
+| 8.2 | Full Legacy, slim | debug, oci, sourceguardian, chartdirector (Full Legacy only) | monthly |
+| 8.3 | Full Legacy, slim | debug, oci, sourceguardian | weekly |
+| 8.4 | Full Legacy, slim | debug, oci, sourceguardian | weekly |
+| 8.5 | Full Legacy, slim | debug, oci, sourceguardian | weekly |
+| 8.6 | Full Legacy, slim | debug, oci | weekly |
 
 Tags include, for example, `8.4`, `8.4-debug`, `8.4-oci-debug`, `8.4-slim-oci-sourceguardian` and
 `8.2-chartdirector-debug`. `./build-all.sh -L <version>` prints the exact list for a version.
@@ -53,7 +56,7 @@ The per-version gates live in `VERSION_TABLE` in `versions.sh`.
   Debian packages are installed without their recommends, so there are no GPU drivers (no ffmpeg
   hardware acceleration) and no pocketsphinx model for ffmpeg's `asr` filter.
 - Fonts: DejaVu and the URW clones of the PostScript base fonts (Helvetica, Times, Courier, Palatino, Symbol,
-  …) in every image; full adds the MS core fonts (Arial, Times New Roman, Verdana, …). There are no CJK or emoji
+  …) in every image; Full Legacy adds the MS core fonts (Arial, Times New Roman, Verdana, …). There are no CJK or emoji
   fonts.
 - Extensions: apcu, bcmath, bz2, curl, gd, igbinary, imagick, imap, intl, ldap, mbstring, memcached,
   msgpack, mysqli, opcache, pdo_mysql, pdo_pgsql, pdo_sqlite, pgsql, raphf, redis, soap, sqlite3, ssh2,
