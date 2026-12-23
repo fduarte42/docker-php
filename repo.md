@@ -28,6 +28,10 @@ Full Legacy is built on top of slim, so a host that has both stores the common p
 Full Legacy will not be supported from PHP 8.7 on: the plain `8.7` tag will be the slim image, and there
 will be no `8.7-slim` tags. Versions up to 8.6 keep both.
 
+To generate PDFs from HTML, we suggest a slim image with
+[`gotenberg/gotenberg:9-chromium`](https://gotenberg.dev) as a companion container; see the
+[documentation](https://fduarte42.github.io/docker-php/docs.html#gotenberg).
+
 **Flavors** are layered on top of a variant and can stack:
 
 - `-debug`: xdebug, with `display_errors` on.

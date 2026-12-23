@@ -85,7 +85,7 @@
 <tr><td><code>-sourceguardian</code></td><td><a href="#sourceguardian">SourceGuardian loader</a>, PHP 8.2 to 8.5</td></tr>
 <tr><td><code>-chartdirector</code></td><td><a href="#chartdirector">ChartDirector</a>, PHP 7.4 and 8.2, Full Legacy only</td></tr>
 </tbody></table></div>
-<p>Full Legacy will not be supported from PHP 8.7 on. The plain <code>8.7</code> tag will be the slim image, without a separate <code>8.7-slim</code>.</p>
+<p>Full Legacy will not be supported from PHP 8.7 on. The plain <code>8.7</code> tag will be the slim image, without a separate <code>8.7-slim</code>. If you use Full Legacy to generate PDFs, switch to <a href="#gotenberg">Gotenberg</a>.</p>
 <p>Every tag works on amd64 and arm64 and is available from <code>ghcr.io/fduarte42/docker-php</code> and <code>docker.io/fduarte42/docker-php</code>. Tags are rebuilt in place, weekly or monthly depending on the version, so pull regularly to get security updates. To stay on one exact build, pin its digest.</p>
   </section>
 
@@ -229,7 +229,28 @@ socat TCP-LISTEN:9999,bind=127.0.0.1,fork UNIX-CONNECT:"$SSH_AUTH_SOCK"
 <h3>Reading PDFs</h3>
 <p>poppler-utils provides <code>pdftotext</code>, <code>pdftoppm</code> and more. ImageMagick can't read PDFs here, because Ghostscript is left out for security. Convert pages with <code>pdftoppm</code> first:</p>
 <pre><code>pdftoppm -png -r 150 document.pdf page</code></pre>
-<h3>HTML to PDF</h3>
+<h3 id="gotenberg">HTML to PDF with Gotenberg</h3>
+<p>To generate PDFs from HTML, we suggest running <a href="https://gotenberg.dev">Gotenberg</a> next to a slim image. It is a separate container with its own Chromium that turns HTML or a URL into a PDF over HTTP. Your PHP image stays small, both can be updated independently, and it keeps working after Full Legacy ends.</p>
+<pre><code>services:
+  web:
+    image: ghcr.io/fduarte42/docker-php:8.4-slim
+    # ...
+  gotenberg:
+    image: gotenberg/gotenberg:9-chromium</code></pre>
+<p>In PHP, use its client library:</p>
+<pre><code>composer require gotenberg/gotenberg-php guzzlehttp/guzzle</code></pre>
+<pre><code>use Gotenberg\Gotenberg;
+use Gotenberg\Stream;
+
+$request = Gotenberg::chromium('http://gotenberg:3000')
+    -&gt;pdf()
+    -&gt;html(Stream::string('index.html', '&lt;h1&gt;Invoice&lt;/h1&gt;'));
+
+$pdf = Gotenberg::send($request)-&gt;getBody()-&gt;getContents();</code></pre>
+<p>Any HTTP client works too, which also covers PHP versions the library doesn't support:</p>
+<pre><code>curl http://gotenberg:3000/forms/chromium/convert/html -F files=@index.html -o invoice.pdf</code></pre>
+<p>Don't publish Gotenberg's port to the internet: it opens any URL it is sent. To convert office documents as well, use <code>gotenberg/gotenberg:9</code>.</p>
+<h3>HTML to PDF inside the image</h3>
 <p>Full Legacy has Chromium and wkhtmltopdf. Puppeteer finds the installed Chromium by itself. Start Chromium with <code>--no-sandbox</code>, it doesn't start in the container otherwise:</p>
 <pre><code>chromium --headless --no-sandbox --print-to-pdf=page.pdf https://example.com</code></pre>
 <h3>Images</h3>
