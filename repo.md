@@ -127,6 +127,7 @@ with a single `-p` platform.
 
 - **Weekly** (Thursday 00:00 UTC): 8.3, 8.4, 8.5, 8.6.
 - **Monthly** (1st, 12:00 UTC): 5.6, 7.4, 8.2. PHP 8.2 moved here because it reached end of life on 31 December 2026.
+  Versions the PHP project no longer supports still get updates from the deb.sury.org packages, for as long as deb.sury.org supports them.
 - **Manual** (`workflow_dispatch`): `all`, `weekly`, `monthly`, or a list of versions.
 
 Each version builds natively per architecture (arm64 on an arm64 runner), is verified with `-V`,

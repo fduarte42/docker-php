@@ -88,7 +88,8 @@
 </tbody></table></div>
 <p>Full Legacy will not be supported from PHP 8.7 on. The plain <code>8.7</code> tag will be the slim image, without a separate <code>8.7-slim</code>. If you use Full Legacy to generate PDFs, switch to <a href="#gotenberg">Gotenberg</a>.</p>
 <p>Every tag works on amd64 and arm64 and is available from <code>ghcr.io/fduarte42/docker-php</code> and <code>docker.io/fduarte42/docker-php</code>. Tags are rebuilt in place, weekly or monthly depending on the version, so pull regularly to get security updates. To stay on one exact build, pin its digest.</p>
-<p>PHP 8.2 reached end of life on 31 December 2026 and no longer gets security fixes from the PHP project, so its images moved to monthly builds, like 5.6 and 7.4. If you still use it, plan the upgrade to a newer version.</p>
+<p>PHP 8.2 reached end of life on 31 December 2026 and no longer gets security fixes from the PHP project, so its images moved to monthly builds, like 5.6 and 7.4.</p>
+<p>PHP versions that the PHP project no longer supports still get updates from the <a href="https://deb.sury.org/">deb.sury.org</a> packages used in these images, for as long as deb.sury.org supports them. The monthly builds pick those updates up. Still, plan the upgrade to a newer version.</p>
   </section>
 
   <section id="web">
