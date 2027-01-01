@@ -47,21 +47,25 @@ php_in_image() {
   ref=ghcr.io/fduarte42/docker-php:$tag        # GHCR: no pull limit for anonymous clients
   # -n: some extensions print a "Build Date" of their own
   out=$(docker run --rm --pull always --quiet --entrypoint bash "$ref" -euo pipefail -c '
+    export TZ=UTC
     package=$(dpkg-query -W -f "\${Version}" "php$1-cli")
     package=${package#*:}    # epoch
     day=$(php -n -i | sed -n "s/^Build Date => //p")
-    [ -n "$day" ]
+    # 5.6 has no such line; the binary carries the same time as its mtime
+    [ -n "$day" ] || day=$(stat -c %y "/usr/bin/php$1")
     echo "$1 ${package%%+*} $(date -d "$day" +%F)"' _ "$v") || return 1
   # a runner has no room for all of them; elsewhere they are left alone, they may have been there before
   [ "${GITHUB_ACTIONS:-}" != true ] || docker rmi "$ref" > /dev/null || true
   echo "$out"
 }
 
-LIVE=$(curl -fsS --max-time 30 https://fduarte42.github.io/docker-php/php.txt) || LIVE=
+LIVE=$(curl -fs --max-time 30 https://fduarte42.github.io/docker-php/php.txt) ||
+  { LIVE=; echo "build-site: no php.txt on the live site to fall back to" >&2; }
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 if [ -n "$READ_IMAGES" ]; then
   for v in $(known_versions); do
+    echo "build-site: reading the PHP version of $v from its image" >&2
     php_in_image "$v" > "$TMP/$v.txt" || true
   done
 fi
