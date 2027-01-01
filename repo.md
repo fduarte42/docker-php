@@ -126,7 +126,7 @@ with a single `-p` platform.
 `.github/workflows/docker-build.yml`:
 
 - **Weekly** (Thursday 00:00 UTC): 8.3, 8.4, 8.5, 8.6.
-- **Monthly** (1st, 12:00 UTC): 5.6, 7.4, 8.2.
+- **Monthly** (1st, 12:00 UTC): 5.6, 7.4, 8.2. PHP 8.2 moved here because it reached end of life on 31 December 2026.
 - **Manual** (`workflow_dispatch`): `all`, `weekly`, `monthly`, or a list of versions.
 
 Each version builds natively per architecture (arm64 on an arm64 runner), is verified with `-V`,
