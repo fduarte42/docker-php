@@ -50,6 +50,9 @@ To generate PDFs from HTML, we suggest a slim image with
 | 8.5 | Full Legacy, slim | debug, oci, sourceguardian | weekly |
 | 8.6 | Full Legacy, slim | debug (alpha version of xdebug), oci | weekly |
 
+The [version table on the site](https://fduarte42.github.io/docker-php/) also shows which PHP package each version contains, when
+that package was made, and when the images were last built.
+
 Tags include, for example, `8.4`, `8.4-debug`, `8.4-oci-debug`, `8.4-slim-oci-sourceguardian` and
 `8.2-chartdirector-debug`. `./build-all.sh -L <version>` prints the exact list for a version.
 The per-version gates live in `VERSION_TABLE` in `versions.sh`.

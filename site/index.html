@@ -54,10 +54,10 @@
   <section>
     <h2>Which versions get what</h2>
     <div class="scroll"><table>
-      <thead><tr><th scope="col">PHP</th><th scope="col">Variants</th><th scope="col">Add-ons</th><th scope="col">Rebuilt</th></tr></thead>
+      <thead><tr><th scope="col">PHP</th><th scope="col">Variants</th><th scope="col">Add-ons</th><th scope="col" id="php-update" hidden>PHP update</th><th scope="col">Image built</th></tr></thead>
       <tbody id="matrix"></tbody>
     </table></div>
-    <p>Weekly builds start on Thursday at 00:00 UTC, monthly builds on the 1st at 12:00 UTC. PHP 8.2 moved to monthly builds because it reached end of life on 31 December 2026 and no longer gets security fixes from the PHP project. Versions like this still get updates from the <a href="https://deb.sury.org/">deb.sury.org</a> packages, for as long as deb.sury.org supports them. Each image is started and checked before its public tag moves. The complete list is in <a href="tags.txt">tags.txt</a>.</p>
+    <p>Weekly builds start on Thursday at 00:00 UTC, monthly builds on the 1st at 12:00 UTC. PHP 8.2 moved to monthly builds because it reached end of life on 31 December 2026 and no longer gets security fixes from the PHP project. Versions like this still get updates from the <a href="https://deb.sury.org/">deb.sury.org</a> packages, for as long as deb.sury.org supports them. “PHP update” is the PHP package inside the image and the day it was made. On versions that the PHP project no longer supports, only the number after the dash goes up. Each image is started and checked before its public tag moves. The complete list is in <a href="tags.txt">tags.txt</a>.</p>
   </section>
 
   <section>
@@ -129,6 +129,17 @@
     $('failed').hidden = false;
     return;
   }
+
+  // Written by build-site.sh, both optional: "<version> <image date>" and "<version> <PHP package version> <its date>"
+  const facts = async file => {
+    try {
+      const res = await fetch(file);
+      if (!res.ok) return new Map();
+      return new Map((await res.text()).trim().split('\n').map(line => line.split(' ')).map(([v, ...rest]) => [v, rest]));
+    } catch { return new Map(); }
+  };
+  const [images, php] = await Promise.all([facts('updated.txt'), facts('php.txt')]);
+  const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
   const versions = [...new Set(tags.map(t => t.version))]
     .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
@@ -234,18 +245,35 @@
     setTimeout(() => { $('copy').textContent = 'Copy snippet'; }, 2000);
   });
 
+  // a cell with a text and, below it, a date
+  function dated(text, date) {
+    const cell = document.createElement('td');
+    cell.textContent = text;
+    if (date) {
+      const time = document.createElement('time');
+      time.dateTime = date;
+      time.textContent = day.format(new Date(date));
+      cell.append(time);
+    }
+    return cell;
+  }
+
+  $('php-update').hidden = !php.size;
   $('matrix').replaceChildren(...versions.map(v => {
     const tr = document.createElement('tr'), mine = tags.filter(t => t.version === v), vs = variantsOf(v);
     const extras = flavors.filter(f => mine.some(t => t.flavors.includes(f))).map(f => {
       const only = vs.filter(x => built(v, x).some(t => t.flavors.includes(f)));
       return label(f) + (f === 'debug' && XDEBUG_ALPHA.includes(v) ? ' (alpha)' : '') + (only.length < vs.length ? ` (${VARIANTS[only[0]][0]} only)` : '');
     });
-    for (const text of [v, vs.map(x => VARIANTS[x][0]).join(', '), extras.join(', '), MONTHLY.includes(v) ? 'monthly' : 'weekly']) {
+    for (const text of [v, vs.map(x => VARIANTS[x][0]).join(', '), extras.join(', ')]) {
       const cell = document.createElement(tr.children.length ? 'td' : 'th');
       if (!tr.children.length) cell.scope = 'row';
       cell.textContent = text;
       tr.append(cell);
     }
+    const [image] = images.get(v) ?? [], [release, released] = php.get(v) ?? [];
+    if (php.size) tr.append(dated(release ?? 'unknown', released));
+    tr.append(dated(MONTHLY.includes(v) ? 'monthly' : 'weekly', image));
     return tr;
   }));
 

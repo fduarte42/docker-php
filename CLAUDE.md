@@ -132,9 +132,14 @@ next to their `apt-get` on purpose, not in the table), and adding it to `WEEKLY`
 - `site/` — the GitHub Pages site: `index.html` (tag picker), `docs.html` (the full user documentation), a shared
   `style.css` and a self-hosted font (no Google Fonts request). `build-site.sh` copies it to `_site/` (gitignored) and writes `tags.txt` from
   `build-all.sh -L`; the picker and the version table are built from that file, so a new version or flavor shows
-  up by itself (a flavor's label/colour is in `FLAVORS` in the page). Hand-kept: the headline's version range,
+  up by itself. It also writes two files for the version table: `updated.txt` (image date: the oldest `last_updated`
+  of a version's public tags on Docker Hub, fetched at build time because that API has no CORS header) and `php.txt`
+  (the sury package version and `php -i` build date of the PHP in the published `X.Y-slim` image, read with
+  `docker run` from GHCR). The latter pulls ~430MB per version, so only with `-u`; without it the live site's values are
+  kept. If a source fails, the site still builds without those values. (A flavor's label/colour is in `FLAVORS` in the page.) Hand-kept: the headline's version range,
   the `MONTHLY` list, and the prose, which follows `repo.md`. `.github/workflows/pages.yml` deploys it on
-  pushes to `master` that touch the site, `build-all.sh` or `versions.sh`. Not in `docs/`: that holds agent docs.
+  pushes to `master` that touch the site, `build-all.sh` or `versions.sh`, and after every run of `docker-build.yml`
+  (`workflow_run`, with `-u`; matched by that workflow's `name:` — rename both together). Not in `docs/`: that holds agent docs.
 - `Readme.md` — short summary for GitHub; `.github/workflows/dockerhub-description.yml` copies it to the Docker Hub
   overview on every change (the short description is in the workflow). Needs `DOCKERHUB_PAT` with Read, Write, Delete.
 - `repo.md` — the overview for people: versions/variants/flavors table, what is in the image, how to run

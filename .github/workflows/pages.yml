@@ -1,6 +1,9 @@
 name: Deploy GitHub Pages
 
 # The page's tag list comes from build-all.sh and versions.sh, so changes there redeploy it too.
+# It also shows when each version was last updated, so every image build redeploys it - a failed one as well,
+# because the other versions of that run may have been published.
+# Only then (and on a manual run) are the images read for their PHP version, see build-site.sh.
 on:
   push:
     branches: [ master ]
@@ -10,6 +13,9 @@ on:
       - build-all.sh
       - versions.sh
       - .github/workflows/pages.yml
+  workflow_run:
+    workflows: [ "Build and Push to GHCR" ]    # the name: in docker-build.yml
+    types: [ completed ]
   workflow_dispatch:
 
 permissions:
@@ -32,7 +38,9 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Build site
-        run: ./build-site.sh _site
+        env:
+          READ_IMAGES: ${{ github.event_name != 'push' && '-u' || '' }}
+        run: ./build-site.sh $READ_IMAGES _site
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
